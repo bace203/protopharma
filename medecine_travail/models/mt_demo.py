@@ -106,6 +106,12 @@ class MtDashboardDemo(models.AbstractModel):
                 day += timedelta(days=1)
             return day
 
+        def spread_day(day):
+            """Jour ouvré le plus proche : le samedi recule au vendredi, le dimanche passe au lundi."""
+            if day.weekday() == 5:
+                return day - timedelta(days=1)
+            return workday(day)
+
         def take_slot(doctor, day, preferred=None):
             """Renvoie un créneau libre de 30 min (heure locale) pour ce médecin ce jour-là."""
             key = (doctor.id, day)
@@ -119,7 +125,7 @@ class MtDashboardDemo(models.AbstractModel):
                     return to_utc(datetime.combine(day, time(minute // 60, minute % 60)))
             return None
 
-        def medical_vals(worker, aptitude):
+        def medical_vals(worker, aptitude, rnd=rnd):
             height = rnd.randint(158, 188) if worker.gender == 'male' else rnd.randint(152, 175)
             bmi_target = rnd.uniform(20.5, 31)
             hearing = 'normal'
@@ -139,7 +145,7 @@ class MtDashboardDemo(models.AbstractModel):
                 'medical_conclusion': 'RAS' if aptitude == 'fit' else 'Surveillance rapprochée recommandée.',
             }
 
-        def pick_aptitude():
+        def pick_aptitude(rnd=rnd):
             roll = rnd.random()
             if roll < 0.86:
                 return 'fit'
@@ -153,6 +159,7 @@ class MtDashboardDemo(models.AbstractModel):
         MedicalFile = env['mt.medical.file']
         worker_count = 0
         all_workers = Worker
+        extra_history = []
 
         # ------------------------------------------------------------------
         # Entreprises et salariés
@@ -226,15 +233,15 @@ class MtDashboardDemo(models.AbstractModel):
                 else:
                     due_in = -rnd.randint(3, 110)
                 period = worker.periodicity_months
-                last_day = workday(today + timedelta(days=due_in) - relativedelta(months=period))
+                last_day = spread_day(today + timedelta(days=due_in) - relativedelta(months=period))
                 if last_day >= today:
-                    last_day = workday(today - timedelta(days=rnd.randint(20, 60)))
+                    last_day = spread_day(today - timedelta(days=rnd.randint(20, 60)))
                 if last_day < hire_date:
                     last_day = workday(hire_date + timedelta(days=3))
                     if last_day >= today:
                         continue
                 history = [last_day]
-                previous = workday(last_day - relativedelta(months=period, days=rnd.randint(0, 20)))
+                previous = spread_day(last_day - relativedelta(months=period, days=rnd.randint(0, 20)))
                 if previous > hire_date:
                     history.insert(0, previous)
                 doctor_user = partner.mt_doctor_id
@@ -264,6 +271,61 @@ class MtDashboardDemo(models.AbstractModel):
                         vals['restrictions'] = "Inaptitude temporaire : nouvel examen dans un mois."
                     vals.update(medical_vals(worker, aptitude))
                     Visit.create(vals)
+                extra_history.append((worker, partner, hire_date, period, history))
+
+        # ------------------------------------------------------------------
+        # Historique plus fourni : visites plus anciennes, absences, reprises
+        # (tirage séparé, pour ne pas changer le reste des données de démo)
+        # ------------------------------------------------------------------
+        rnd_h = random.Random(77)
+        for worker, partner, hire_date, period, history in extra_history:
+            doctor_user = partner.mt_doctor_id
+            last_day = history[-1]
+            older = spread_day(history[0] - relativedelta(months=period, days=rnd_h.randint(0, 25)))
+            if len(history) == 2 and older > hire_date + timedelta(days=5) and rnd_h.random() < 0.8:
+                start = take_slot(doctor_user, older)
+                if start:
+                    aptitude = pick_aptitude(rnd_h)
+                    if aptitude == 'unfit_temp':
+                        aptitude = 'fit'
+                    vals = {
+                        'worker_id': worker.id, 'visit_type': 'periodique', 'doctor_id': doctor_user.id,
+                        'center_id': partner.mt_center_id.id, 'date_start': start, 'duration': 0.5,
+                        'state': 'done', 'aptitude': aptitude,
+                        'next_visit_date': older + relativedelta(months=period),
+                    }
+                    if aptitude == 'fit_reserve':
+                        vals['restrictions'] = "Aménagement de poste à étudier avec l'employeur."
+                    vals.update(medical_vals(worker, aptitude, rnd_h))
+                    Visit.create(vals)
+            # convoqué une première fois, absent, puis revu quelques jours plus tard
+            for seen in history:
+                if rnd_h.random() >= 0.06:
+                    continue
+                day = spread_day(seen - timedelta(days=rnd_h.randint(7, 21)))
+                if day > hire_date:
+                    start = take_slot(doctor_user, day)
+                    if start:
+                        Visit.create({
+                            'worker_id': worker.id, 'visit_type': 'periodique', 'doctor_id': doctor_user.id,
+                            'center_id': partner.mt_center_id.id, 'date_start': start, 'duration': 0.5,
+                            'state': 'absent',
+                        })
+            # visite de reprise ou à la demande entre deux visites périodiques
+            if rnd_h.random() < 0.07:
+                day = spread_day(last_day - timedelta(days=rnd_h.randint(30, 150)))
+                if hire_date < day < last_day and day < today:
+                    start = take_slot(doctor_user, day)
+                    if start:
+                        visit_type = rnd_h.choice(['reprise', 'demande'])
+                        vals = {
+                            'worker_id': worker.id, 'visit_type': visit_type, 'doctor_id': doctor_user.id,
+                            'center_id': partner.mt_center_id.id, 'date_start': start, 'duration': 0.5,
+                            'state': 'done', 'aptitude': 'fit',
+                            'next_visit_date': last_day,
+                        }
+                        vals.update(medical_vals(worker, 'fit', rnd_h))
+                        Visit.create(vals)
 
         # ------------------------------------------------------------------
         # Planning de la semaine en cours et de la suivante

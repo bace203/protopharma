@@ -1,3 +1,6 @@
+import base64
+import io
+import zipfile
 from datetime import date, datetime, timedelta
 
 from dateutil.relativedelta import relativedelta
@@ -373,15 +376,78 @@ class TestContributions(MtCommon):
 @tagged('post_install', '-at_install', 'medecine_travail')
 class TestDashboardAndReports(MtCommon):
 
+    def _done_visit_yesterday(self, conclusion='RAS'):
+        day = fields.Date.context_today(self.env['mt.visit']) - timedelta(days=1)
+        visit = self._visit(date_start=datetime.combine(day, datetime.min.time()) + timedelta(hours=8))
+        visit.with_user(self.doctor).write({'aptitude': 'fit', 'medical_conclusion': conclusion})
+        visit.with_user(self.doctor).action_done()
+        return visit, day
+
     def test_dashboard_for_each_role(self):
+        visit, day = self._done_visit_yesterday()
+        period = {'date_from': fields.Date.to_string(day - timedelta(days=40)), 'date_to': fields.Date.to_string(day)}
         for user in (self.secretary, self.nurse, self.doctor, self.manager):
-            data = self.env['mt.dashboard'].with_user(user).get_data()
-            self.assertIn('kpis', data)
-            self.assertEqual(len(data['monthly']), 6)
-            self.assertGreaterEqual(data['kpis']['workers'], 1)
-            self.assertGreaterEqual(data['kpis']['late'], 1)
-            self.assertGreaterEqual(data['kpis']['late'], data['kpis']['late_unplanned'])
-            self.assertGreaterEqual(data['kpis']['late_unplanned'], 1)
+            Dashboard = self.env['mt.dashboard'].with_user(user)
+            filters = Dashboard.get_filters()
+            self.assertIn(self.doctor.id, [d['id'] for d in filters['doctors']])
+            self.assertEqual(filters['default_doctor_id'], user.id if user == self.doctor else False)
+            data = Dashboard.get_dashboard(**period)
+            self.assertEqual(len(data['monthly']), 12)
+            self.assertEqual(data['monthly'][-1]['key'], day.strftime('%Y-%m'))
+            kpis = data['kpis']
+            self.assertGreaterEqual(kpis['done'], 1)
+            self.assertGreaterEqual(kpis['workers'], 1)
+            self.assertGreaterEqual(kpis['late'], kpis['late_unplanned'])
+            self.assertEqual(sum(s['count'] for s in data['journey']['stages']), data['journey']['total'])
+            self.assertIn(self.doctor.id, [d['id'] for d in data['doctors']])
+            self.assertEqual(len(data['aptitude']), 4)
+            # Chaque détail compte exactement les fiches que « Voir la liste » ouvre
+            for kind, extra in (('visits', {}), ('visits', {'state': 'absent'}), ('visits', {'state': 'to_plan'}),
+                                ('visits', {'month': day.strftime('%Y-%m'), 'doctor_id': self.doctor.id}),
+                                ('visits', {'aptitude': 'fit', 'employer_id': self.company.id}),
+                                ('workers', {}), ('workers', {'stage': 'late_all'}), ('workers', {'stage': 'ok'}),
+                                ('workers', {'risk_id': self.noise.id, 'employer_id': self.company.id}),
+                                ('contributions', {}), ('contributions', {'state': 'overdue'})):
+                drill = Dashboard.get_drill(kind, extra=extra, **period)
+                action = Dashboard.get_drill_action(kind, extra=extra, title='Détail', **period)
+                self.assertEqual(self.env[action['res_model']].with_user(user).search_count(action['domain']),
+                                 drill['total'], (user.login, kind, extra))
+            mine = Dashboard.get_drill('visits', extra={'employer_id': self.company.id}, **period)
+            self.assertEqual(mine['total'], 1)
+            self.assertEqual(mine['by_doctor'][0]['id'], self.doctor.id)
+            sheet = Dashboard.export_xlsx([{'name': 'Indicateurs / test', 'columns': ['A', 'B'],
+                                            'rows': [['x', 1], ['y', 2.5]]}], 'Indicateurs')
+            self.assertEqual(sheet['filename'], 'Indicateurs.xlsx')
+            self.assertTrue(base64.b64decode(sheet['data']).startswith(b'PK'))
+
+    def test_dashboard_scope_and_errors(self):
+        visit, day = self._done_visit_yesterday()
+        period = {'date_from': fields.Date.to_string(day), 'date_to': fields.Date.to_string(day)}
+        Dashboard = self.env['mt.dashboard'].with_user(self.manager)
+        other = Dashboard.get_dashboard(doctor_id=self.doctor2.id, **period)
+        self.assertNotIn(self.doctor.id, [d['id'] for d in other['doctors']])
+        center = Dashboard.get_dashboard(center_id=self.center.id, **period)
+        self.assertEqual(center['kpis']['done'], 1)
+        self.assertEqual(center['scope']['center'], 'Centre Test')
+        # Une période à l'envers est remise dans l'ordre
+        swapped = Dashboard.get_dashboard(date_from=period['date_to'],
+                                          date_to=fields.Date.to_string(day - timedelta(days=3)))
+        self.assertLessEqual(swapped['scope']['date_from'], swapped['scope']['date_to'])
+        with self.assertRaises(UserError):
+            Dashboard.get_drill('unknown')
+
+    def test_detail_export_has_no_medical_data(self):
+        visit, day = self._done_visit_yesterday('SECRET-MEDICAL-XYZ')
+        period = {'date_from': fields.Date.to_string(day), 'date_to': fields.Date.to_string(day)}
+        for user in (self.secretary, self.doctor):
+            for kind in ('visits', 'workers'):
+                result = self.env['mt.dashboard'].with_user(user).export_detail(
+                    kind, extra={'employer_id': self.company.id}, title='Détail', **period)
+                with zipfile.ZipFile(io.BytesIO(base64.b64decode(result['data']))) as book:
+                    content = ''.join(book.read(name).decode() for name in book.namelist() if name.endswith('.xml'))
+                self.assertIn('Salarié Test', content)
+                self.assertNotIn('SECRET-MEDICAL-XYZ', content)
+                self.assertNotIn('Bruit', content)
 
     def test_reports_render(self):
         visit = self._visit(date_start=self.slot)

@@ -58,8 +58,10 @@ class TestHttpFlows(HttpCase):
         visit.invalidate_recordset()
         self.assertEqual(visit.state, 'planned')
         self.assertEqual(visit.date_start, datetime(2031, 6, 3, 8, 0))
-        dashboard = self._call('mt.dashboard', 'get_data')
+        dashboard = self._call('mt.dashboard', 'get_dashboard')
         self.assertIn('kpis', dashboard)
+        drill = self._call('mt.dashboard', 'get_drill', 'workers', extra={'employer_id': self.worker.employer_id.id})
+        self.assertEqual(drill['total'], 1)
 
     @mute_logger('odoo.http', 'odoo.addons.base.models.ir_model')
     def test_secretary_blocked_from_medical_file_over_http(self):

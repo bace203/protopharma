@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="medecine_travail.DeltaPill">
+    <span t-if="delta" t-att-class="'mt-pill mt-pill-' + delta.tone" title="Comparé à la même période l'an dernier">
+        <i t-if="delta.icon" t-att-class="'fa me-1 ' + delta.icon"/><t t-esc="delta.label"/>
+    </span>
+</t>
+
+<t t-name="medecine_travail.RankRows">
+    <t t-set="top" t-value="maxOf(rows, valueKey)"/>
+    <div t-if="!rows.length" class="mt-empty">Rien à afficher sur cette période.</div>
+    <button t-foreach="rows" t-as="row" t-key="row_index" class="mt-rank-row" t-on-click="() => onRow(row)">
+        <span class="mt-rank-name" t-att-title="row.name">
+            <span t-if="colors" class="mt-dot" t-att-style="'background:' + (colors[row.key] || '#9a9893')"/>
+            <t t-esc="row.name"/>
+        </span>
+        <span class="mt-rank-bar"><span t-att-class="'mt-rank-fill ' + (tone or '')"
+              t-att-style="'width:' + Math.max(2, Math.round(100 * row[valueKey] / top)) + '%'"/></span>
+        <span class="mt-rank-value"><t t-esc="num(row[valueKey])"/><small t-if="suffix" class="text-muted ms-1" t-esc="suffix(row)"/></span>
+    </button>
+</t>
+
+<t t-name="medecine_travail.Dashboard">
+    <div class="o_action mt-dash" t-att-class="{'mt-busy': state.loading}">
+        <!-- En-tête : titre, filtres et période -->
+        <div class="mt-dash-head">
+            <div class="me-auto">
+                <h2 class="mb-0">Tableau de bord</h2>
+                <div class="text-muted">Visites, suivi des salariés, aptitude et cotisations, comparés à l'an dernier</div>
+            </div>
+            <div t-if="state.filters" class="mt-filters">
+                <select class="form-select form-select-sm" t-on-change="onCenter" title="Centre">
+                    <option value="" t-att-selected="!state.centerId">Tous les centres</option>
+                    <option t-foreach="state.filters.centers" t-as="c" t-key="c.id" t-att-value="c.id"
+                            t-att-selected="c.id === state.centerId" t-esc="c.name"/>
+                </select>
+                <select class="form-select form-select-sm" t-on-change="onDoctor" title="Médecin">
+                    <option value="" t-att-selected="!state.doctorId">Tous les médecins</option>
+                    <option t-foreach="state.filters.doctors" t-as="doc" t-key="doc.id" t-att-value="doc.id"
+                            t-att-selected="doc.id === state.doctorId" t-esc="doc.name"/>
+                </select>
+                <div class="btn-group btn-group-sm" role="group">
+                    <button t-foreach="presets" t-as="p" t-key="p.key" type="button"
+                            t-att-class="'btn ' + (state.preset === p.key ? 'btn-primary' : 'btn-light')"
+                            t-on-click="() => this.applyPreset(p.key)" t-esc="p.name"/>
+                </div>
+                <input type="date" class="form-control form-control-sm mt-date" t-att-value="state.dateFrom"
+                       t-on-change="(ev) => this.onDate('dateFrom', ev)" title="Du"/>
+                <input type="date" class="form-control form-control-sm mt-date" t-att-value="state.dateTo"
+                       t-on-change="(ev) => this.onDate('dateTo', ev)" title="Au"/>
+                <button class="btn btn-sm btn-light" t-on-click="load" title="Actualiser">
+                    <i t-att-class="'fa fa-refresh' + (state.loading ? ' fa-spin' : '')"/>
+                </button>
+            </div>
+        </div>
+
+        <t t-if="state.data">
+            <t t-set="d" t-value="state.data"/>
+            <div class="mt-scope">
+                <i class="fa fa-filter me-1"/>
+                <b t-esc="d.scope.center or 'Tous les centres'"/> ·
+                <b t-esc="d.scope.doctor or 'Tous les médecins'"/> ·
+                <span t-esc="periodLabel"/>
+                <span class="text-muted ms-2">comparé au <t t-esc="n1Label"/></span>
+            </div>
+
+            <!-- Onglets de vue et actions -->
+            <div class="mt-views-row">
+                <div class="mt-views">
+                    <button t-foreach="views" t-as="v" t-key="v.key" t-on-click="() => this.setView(v.key)"
+                            t-att-class="'mt-view' + (state.view === v.key ? ' active' : '')">
+                        <i t-att-class="'fa me-1 ' + v.icon"/><t t-esc="v.name"/>
+                    </button>
+                </div>
+                <div class="mt-views-actions">
+                    <button class="btn btn-sm btn-light" t-on-click="openPlanning"><i class="fa fa-calendar me-1"/>Planning</button>
+                    <button class="btn btn-sm btn-primary" t-on-click="newVisit"><i class="fa fa-plus me-1"/>Nouvelle visite</button>
+                    <t t-set="kpiTools" t-value="exportOf('kpis')"/>
+                    <MtCardTools t-if="show('kpis')" title="'Indicateurs clés'" display="kpiTools.display" detail="kpiTools.detail"
+                                 filters="kpiTools.filters" expand="false"/>
+                    <div class="position-relative mt-custom">
+                        <button class="btn btn-sm btn-light" t-on-click="() => this.state.custom = !state.custom">
+                            <i class="fa fa-sliders me-1"/>Personnaliser
+                        </button>
+                        <div t-if="state.custom" class="mt-pop mt-pop-end p-3">
+                            <div class="fw-bold mb-2">Blocs affichés</div>
+                            <label t-foreach="currentView.blocks" t-as="b" t-key="b" class="d-flex align-items-center gap-2 py-1">
+                                <input type="checkbox" class="form-check-input mt-0" t-att-checked="!state.hidden.includes(b)"
+                                       t-on-change="() => this.toggleBlock(b)"/>
+                                <span t-esc="blockNames[b]"/>
+                            </label>
+                            <button class="btn btn-link btn-sm px-0 mt-1" t-on-click="resetBlocks">Tout réafficher</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div t-if="!visibleCount" class="mt-empty mt-card">Tous les blocs de cette vue sont masqués. Utilisez « Personnaliser » pour les réafficher.</div>
+
+            <!-- Indicateurs clés -->
+            <div t-if="show('kpis')" class="mt-kpis-wrap">
+                <div class="mt-kpis">
+                    <button t-foreach="tiles" t-as="tile" t-key="tile.key" class="mt-kpi" t-on-click="() => this.openTile(tile)"
+                            t-att-title="'Cliquez pour le détail : ' + tile.label">
+                        <div class="mt-kpi-top">
+                            <span t-att-class="'mt-kpi-icon mt-tone-' + tile.tone"><i t-att-class="'fa ' + tile.icon"/></span>
+                            <span class="mt-kpi-label" t-esc="tile.label"/>
+                        </div>
+                        <div class="mt-kpi-value-row">
+                            <span class="mt-kpi-value" t-esc="tile.value"/>
+                            <t t-call="medecine_travail.DeltaPill"><t t-set="delta" t-value="tile.delta"/></t>
+                        </div>
+                        <svg t-if="tile.spark" class="mt-spark" viewBox="0 0 100 28" preserveAspectRatio="none">
+                            <path t-att-d="tile.spark"/>
+                        </svg>
+                        <div class="mt-kpi-sub" t-esc="tile.sub"/>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Suivi des salariés : bandeau coloré par situation -->
+            <div t-if="show('journey')" class="mt-card mt-journey">
+                <t t-set="tools" t-value="exportOf('journey')"/>
+                <MtCardTools title="'Suivi des salariés'" display="tools.display" detail="tools.detail" filters="tools.filters"/>
+                <div class="mt-card-head">
+                    <h5>Suivi des salariés</h5>
+                    <small class="text-muted">Où en sont les <t t-esc="num(d.journey.total)"/> salariés suivis aujourd'hui · cliquez une situation</small>
+                </div>
+                <div class="mt-strip">
+                    <t t-foreach="d.journey.stages" t-as="s" t-key="s.key">
+                        <button t-if="s.count" class="mt-strip-part" t-att-style="'flex:' + s.count + ';background:' + s.color"
+                                t-att-title="s.name + ' : ' + s.count" t-on-click="() => this.openDrill('workers', s.name, {stage: s.key})"/>
+                    </t>
+                </div>
+                <div class="mt-stages">
+                    <button t-foreach="d.journey.stages" t-as="s" t-key="s.key" class="mt-stage"
+                            t-att-style="'--stage-color:' + s.color" t-on-click="() => this.openDrill('workers', s.name, {stage: s.key})">
+                        <div class="mt-stage-name"><i t-att-class="'fa me-1 ' + s.icon"/><t t-esc="s.name"/></div>
+                        <div class="mt-stage-value"><t t-esc="num(s.count)"/> <small class="text-muted"><t t-esc="num(s.share, 0)"/> %</small></div>
+                        <div class="mt-stage-hint" t-esc="s.hint or ' '"/>
+                    </button>
+                </div>
+            </div>
+
+            <div class="mt-grid">
+                <!-- Visites mois par mois -->
+                <div t-if="show('monthly')" class="mt-card mt-wide">
+                    <t t-set="tools" t-value="exportOf('monthly')"/>
+                    <MtCardTools title="'Visites mois par mois'" display="tools.display" detail="tools.detail" filters="tools.filters"/>
+                    <div class="mt-card-head">
+                        <h5>Visites mois par mois</h5>
+                        <small class="text-muted">12 derniers mois, avec l'an dernier en pointillés · cliquez une barre pour le détail</small>
+                    </div>
+                    <div class="mt-chart mt-chart-lg"><canvas t-ref="monthly"/></div>
+                </div>
+
+                <!-- Avis d'aptitude -->
+                <div t-if="show('aptitude')" class="mt-card">
+                    <t t-set="tools" t-value="exportOf('aptitude')"/>
+                    <MtCardTools title="&quot;Avis d'aptitude&quot;" display="tools.display" detail="tools.detail" filters="tools.filters"/>
+                    <div class="mt-card-head">
+                        <h5>Avis d'aptitude</h5>
+                        <small class="text-muted"><t t-esc="num(d.kpis.judged)"/> avis rendus sur la période</small>
+                    </div>
+                    <div t-if="!d.kpis.judged" class="mt-empty">Aucun avis rendu sur cette période.</div>
+                    <div t-else="" class="mt-chart"><canvas t-ref="aptitude"/></div>
+                </div>
+
+                <!-- Types de visite -->
+                <div t-if="show('types')" class="mt-card">
+                    <t t-set="tools" t-value="exportOf('types')"/>
+                    <MtCardTools title="'Types de visite'" display="tools.display" detail="tools.detail" filters="tools.filters"/>
+                    <div class="mt-card-head">
+                        <h5>Types de visite</h5>
+                        <small class="text-muted">Visites planifiées, réalisées ou manquées sur la période</small>
+                    </div>
+                    <t t-call="medecine_travail.RankRows">
+                        <t t-set="rows" t-value="d.by_type"/>
+                        <t t-set="valueKey" t-value="'count'"/>
+                        <t t-set="colors" t-value="typeColors"/>
+                        <t t-set="onRow" t-value="(row) => this.openDrill('visits', 'Type : ' + row.name, {visit_type: row.key, state: 'activity'})"/>
+                    </t>
+                </div>
+
+                <!-- Visites du jour -->
+                <div t-if="show('today')" class="mt-card">
+                    <t t-set="tools" t-value="exportOf('today')"/>
+                    <MtCardTools title="'Visites du jour'" display="tools.display" detail="tools.detail" filters="tools.filters"/>
+                    <div class="mt-card-head">
+                        <h5>Visites du jour</h5>
+                        <small class="text-muted"><t t-esc="formatDate(d.today)"/> · cliquez une ligne pour ouvrir la visite</small>
+                    </div>
+                    <div t-if="!d.today_visits.length" class="mt-empty">Aucune visite prévue aujourd'hui.</div>
+                    <div t-else="" class="mt-table-wrap">
+                        <table class="table table-sm table-hover mb-0 mt-table">
+                            <tbody>
+                                <tr t-foreach="d.today_visits" t-as="v" t-key="v.id" t-on-click="() => this.openVisit(v.id)" role="button">
+                                    <td class="fw-bold text-nowrap" t-esc="formatTime(v.start)"/>
+                                    <td>
+                                        <div class="fw-semibold" t-esc="v.worker"/>
+                                        <small class="text-muted" t-esc="v.employer"/>
+                                    </td>
+                                    <td><span class="mt-type-pill" t-att-style="'background:' + (typeColors[v.type] or '#9a9893')" t-esc="v.type_label"/></td>
+                                    <td class="text-muted small d-none d-xl-table-cell" t-esc="v.doctor"/>
+                                    <td class="text-end"><span t-att-class="'mt-state mt-state-' + v.state" t-esc="v.state_label"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Activité par médecin -->
+                <div t-if="show('doctors')" class="mt-card mt-wide">
+                    <t t-set="tools" t-value="exportOf('doctors')"/>
+                    <MtCardTools title="'Activité par médecin'" display="tools.display" detail="tools.detail" filters="tools.filters"/>
+                    <div class="mt-card-head">
+                        <h5>Activité par médecin</h5>
+                        <small class="text-muted">Cliquez un médecin pour ses visites, ou ses salariés en retard</small>
+                    </div>
+                    <div t-if="!d.doctors.length" class="mt-empty">Aucune activité sur cette période.</div>
+                    <div t-else="" class="mt-table-wrap">
+                        <t t-set="topDone" t-value="maxOf(d.doctors, 'done')"/>
+                        <table class="table table-sm table-hover mb-0 mt-table">
+                            <thead>
+                                <tr>
+                                    <th>Médecin</th><th>Visites réalisées</th><th class="text-end">Absences</th>
+                                    <th class="text-end">Taux d'aptitude</th><th class="text-end">RDV à 7 jours</th>
+                                    <th class="text-end">Salariés en retard</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="d.doctors" t-as="doc" t-key="doc.id" role="button"
+                                    t-on-click="() => this.openDrill('visits', doc.name, {doctor_id: doc.id, state: 'activity'})">
+                                    <td class="fw-semibold" t-esc="doc.name"/>
+                                    <td class="mt-cell-bar">
+                                        <span class="mt-rank-bar"><span class="mt-rank-fill" t-att-style="'width:' + Math.max(2, Math.round(100 * doc.done / topDone)) + '%'"/></span>
+                                        <b class="mt-qty" t-esc="num(doc.done)"/>
+                                    </td>
+                                    <td class="text-end"><t t-esc="num(doc.absent)"/> <small class="text-muted">(<t t-esc="pct(doc.absence_rate)"/>)</small></td>
+                                    <td class="text-end"><span t-att-class="'mt-pill ' + (doc.fit_rate &gt;= 85 ? 'mt-pill-up' : 'mt-pill-mid')" t-esc="pct(doc.fit_rate)"/></td>
+                                    <td class="text-end" t-esc="num(doc.next_7_days)"/>
+                                    <td class="text-end">
+                                        <a t-if="doc.late_workers" href="#" class="mt-pill mt-pill-down" t-esc="num(doc.late_workers)"
+                                           t-on-click.prevent.stop="() => this.openDrill('workers', 'Salariés en retard · ' + doc.name, {doctor_id: doc.id, stage: 'late_all'})"/>
+                                        <span t-else="" class="text-muted">0</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Entreprises à relancer -->
+                <div t-if="show('companies')" class="mt-card">
+                    <t t-set="tools" t-value="exportOf('companies')"/>
+                    <MtCardTools title="'Entreprises à relancer'" display="tools.display" detail="tools.detail" filters="tools.filters"/>
+                    <div class="mt-card-head">
+                        <h5>Entreprises à relancer</h5>
+                        <small class="text-muted">Le plus de salariés en retard de visite</small>
+                    </div>
+                    <t t-call="medecine_travail.RankRows">
+                        <t t-set="rows" t-value="d.companies"/>
+                        <t t-set="valueKey" t-value="'late'"/>
+                        <t t-set="tone" t-value="'warn'"/>
+                        <t t-set="suffix" t-value="(row) => '/ ' + row.workers"/>
+                        <t t-set="onRow" t-value="(row) => this.openDrill('workers', 'En retard · ' + row.name, {employer_id: row.id, stage: 'late_all'})"/>
+                    </t>
+                </div>
+
+                <!-- Secteurs -->
+                <div t-if="show('sectors')" class="mt-card">
+                    <t t-set="tools" t-value="exportOf('sectors')"/>
+                    <MtCardTools title="'Salariés par secteur'" display="tools.display" detail="tools.detail" filters="tools.filters"/>
+                    <div class="mt-card-head">
+                        <h5>Salariés par secteur</h5>
+                        <small class="text-muted">Secteur d'activité de l'employeur · cliquez une barre</small>
+                    </div>
+                    <div t-if="!d.sectors.length" class="mt-empty">Aucun salarié suivi.</div>
+                    <div t-else="" class="mt-chart"><canvas t-ref="sectors"/></div>
+                </div>
+
+                <!-- Risques -->
+                <div t-if="show('risks')" class="mt-card">
+                    <t t-set="tools" t-value="exportOf('risks')"/>
+                    <MtCardTools title="'Risques professionnels'" display="tools.display" detail="tools.detail" filters="tools.filters"/>
+                    <div class="mt-card-head">
+                        <h5>Risques professionnels</h5>
+                        <small class="text-muted">Salariés exposés, les plus fréquents</small>
+                    </div>
+                    <t t-call="medecine_travail.RankRows">
+                        <t t-set="rows" t-value="d.risks"/>
+                        <t t-set="valueKey" t-value="'count'"/>
+                        <t t-set="tone" t-value="'good'"/>
+                        <t t-set="onRow" t-value="(row) => this.openDrill('workers', 'Risque : ' + row.name, {risk_id: row.id})"/>
+                    </t>
+                </div>
+
+                <!-- Cotisations -->
+                <div t-if="show('contributions')" class="mt-card">
+                    <t t-set="c" t-value="d.contributions"/>
+                    <t t-set="tools" t-value="exportOf('contributions')"/>
+                    <MtCardTools title="'Cotisations ' + c.year" display="tools.display" detail="tools.detail" filters="tools.filters"/>
+                    <div class="mt-card-head">
+                        <h5>Cotisations <t t-esc="c.year"/></h5>
+                        <small class="text-muted">Appelées auprès des entreprises adhérentes</small>
+                    </div>
+                    <div class="mt-money-row">
+                        <button class="mt-money-cell" t-on-click="() => this.openDrill('contributions', 'Cotisations ' + c.year + ' encaissées', {state: 'paid'})">
+                            <span class="text-muted small">Encaissé</span>
+                            <b class="mt-amount" t-esc="money(c.collected)"/>
+                        </button>
+                        <button class="mt-money-cell" t-on-click="() => this.openDrill('contributions', 'Cotisations ' + c.year, {})">
+                            <span class="text-muted small">Appelé</span>
+                            <b t-esc="money(c.expected)"/>
+                        </button>
+                        <button class="mt-money-cell" t-on-click="() => this.openDrill('contributions', 'Cotisations en retard de paiement', {state: 'overdue'})">
+                            <span class="text-muted small">En retard (<t t-esc="c.overdue_count"/>)</span>
+                            <b t-att-class="c.overdue_amount ? 'text-danger' : ''" t-esc="money(c.overdue_amount)"/>
+                        </button>
+                    </div>
+                    <div class="mt-rank-bar mt-progress"><span class="mt-rank-fill good" t-att-style="'width:' + Math.min(100, c.rate) + '%'"/></div>
+                    <div class="text-muted small mb-2"><t t-esc="pct(c.rate)"/> encaissé</div>
+                    <div t-if="!c.by_state.length" class="mt-empty">Aucune cotisation pour <t t-esc="c.year"/>.</div>
+                    <div t-else="" class="mt-chart mt-chart-sm"><canvas t-ref="contrib"/></div>
+                </div>
+            </div>
+        </t>
+        <div t-elif="state.loading" class="mt-empty p-5"><i class="fa fa-spinner fa-spin me-1"/>Chargement…</div>
+
+        <MtDrillPanel t-if="state.drill" t-key="state.drill.key" kind="state.drill.kind" title="state.drill.title"
+                      extra="state.drill.extra" filters="filterParams" onClose.bind="closeDrill"/>
+    </div>
+</t>
+
+</templates>

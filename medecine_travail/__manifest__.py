@@ -46,9 +46,13 @@ Prototype de système d'information pour un service de santé au travail :
     'assets': {
         'web.assets_backend': [
             'medecine_travail/static/src/scss/mt_common.scss',
-            'medecine_travail/static/src/js/mt_dashboard.js',
-            'medecine_travail/static/src/xml/mt_dashboard.xml',
-            'medecine_travail/static/src/scss/mt_dashboard.scss',
+            'medecine_travail/static/src/dashboard/mt_charts.js',
+            'medecine_travail/static/src/dashboard/mt_export.js',
+            'medecine_travail/static/src/dashboard/mt_drill_panel.js',
+            'medecine_travail/static/src/dashboard/mt_drill_panel.xml',
+            'medecine_travail/static/src/dashboard/mt_dashboard.js',
+            'medecine_travail/static/src/dashboard/mt_dashboard.xml',
+            'medecine_travail/static/src/dashboard/mt_dashboard.scss',
             'medecine_travail/static/src/js/mt_planning_board.js',
             'medecine_travail/static/src/xml/mt_planning_board.xml',
             'medecine_travail/static/src/scss/mt_planning_board.scss',

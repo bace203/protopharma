@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="medecine_travail.DrillPanel">
+    <div class="mt-drill-backdrop" t-on-click="props.onClose"/>
+    <aside class="mt-drill" role="dialog">
+        <div class="mt-drill-head">
+            <div class="mt-drill-trail">
+                <t t-foreach="state.trail" t-as="step" t-key="step_index">
+                    <i t-if="step_index" class="fa fa-angle-right mx-1 text-muted"/>
+                    <a href="#" t-if="!step_last" t-on-click.prevent="() => this.goTo(step_index)" t-esc="step.title"/>
+                    <b t-else="" t-esc="step.title"/>
+                </t>
+            </div>
+            <button class="btn btn-sm btn-link ms-auto text-nowrap" t-on-click="seeList"><i class="fa fa-list me-1"/>Voir la liste</button>
+            <button class="btn btn-sm btn-light" t-on-click="exportList" t-att-disabled="state.exporting" title="Exporter ces fiches en Excel">
+                <i t-att-class="'fa ' + (state.exporting ? 'fa-spinner fa-spin' : 'fa-file-excel-o')"/>
+            </button>
+            <button class="btn btn-sm btn-light" t-on-click="props.onClose" title="Fermer (Échap)"><i class="fa fa-times"/></button>
+        </div>
+        <div t-if="state.loading" class="mt-empty p-4"><i class="fa fa-spinner fa-spin me-1"/>Chargement…</div>
+        <div t-elif="state.data" class="mt-drill-body">
+            <t t-set="d" t-value="state.data"/>
+            <div class="mt-drill-total">
+                <t t-if="d.kind == 'contributions'">
+                    <b t-esc="money(d.amount)"/> <span class="text-muted">· <t t-esc="num(d.total)"/> cotisations</span>
+                </t>
+                <t t-else=""><b t-esc="num(d.total)"/> <span class="text-muted" t-esc="unit"/></t>
+            </div>
+            <div t-if="!d.total" class="mt-empty">Rien à afficher pour cette sélection.</div>
+            <t t-elif="d.kind == 'visits'">
+                <div t-if="!has('doctor_id')" class="mt-drill-card"><h6>Par médecin <small class="text-muted">· cliquez une barre pour descendre</small></h6>
+                    <div class="mt-chart"><canvas t-ref="a"/></div></div>
+                <div t-if="!has('aptitude')" class="mt-drill-card">
+                    <h6 t-if="d.aptitude.length">Avis d'aptitude <small class="text-muted">· cliquez une part</small></h6>
+                    <h6 t-else="">Statut des visites</h6>
+                    <div class="mt-chart mt-chart-sm"><canvas t-ref="b"/></div></div>
+                <div class="mt-drill-card"><h6>Par jour de la semaine</h6>
+                    <div class="mt-chart mt-chart-sm"><canvas t-ref="c"/></div></div>
+                <div t-if="!has('employer_id')" class="mt-drill-card"><h6>Entreprises <small class="text-muted">· les 10 premières</small></h6>
+                    <div class="mt-chart"><canvas t-ref="d"/></div></div>
+                <div t-if="!has('visit_type')" class="mt-drill-card"><h6>Types de visite</h6>
+                    <div class="mt-chart mt-chart-sm"><canvas t-ref="e"/></div></div>
+            </t>
+            <t t-elif="d.kind == 'workers'">
+                <div t-if="!has('employer_id')" class="mt-drill-card"><h6>Par entreprise <small class="text-muted">· cliquez une barre pour descendre</small></h6>
+                    <div class="mt-chart"><canvas t-ref="a"/></div></div>
+                <div class="mt-drill-card"><h6>Retard ou délai avant l'échéance</h6>
+                    <div class="mt-chart mt-chart-sm"><canvas t-ref="b"/></div></div>
+                <div t-if="!has('sector')" class="mt-drill-card"><h6>Secteurs d'activité</h6>
+                    <div class="mt-chart mt-chart-sm"><canvas t-ref="c"/></div></div>
+                <div t-if="!has('risk_id')" class="mt-drill-card"><h6>Risques professionnels <small class="text-muted">· un salarié peut être exposé à plusieurs</small></h6>
+                    <div class="mt-chart"><canvas t-ref="d"/></div></div>
+            </t>
+            <t t-else="">
+                <div t-if="!has('state') or level.extra.state == 'overdue'" class="mt-drill-card"><h6>Par statut <small class="text-muted">· cliquez une part</small></h6>
+                    <div class="mt-chart mt-chart-sm"><canvas t-ref="a"/></div></div>
+                <div t-if="!has('employer_id')" class="mt-drill-card"><h6>Reste à encaisser par entreprise</h6>
+                    <div t-if="!d.by_company.length" class="mt-empty">Tout est encaissé.</div>
+                    <div t-else="" class="mt-chart"><canvas t-ref="b"/></div></div>
+                <div class="mt-drill-card"><h6>Par centre de rattachement</h6>
+                    <div class="mt-chart mt-chart-sm"><canvas t-ref="c"/></div></div>
+            </t>
+        </div>
+    </aside>
+</t>
+
+<t t-name="medecine_travail.CardTools">
+    <div class="mt-tools" t-ref="root">
+        <button t-if="props.expand !== false" class="btn btn-sm btn-light" t-on-click="toggleMax"
+                t-att-title="state.max ? 'Réduire (Échap)' : 'Agrandir'">
+            <i t-att-class="'fa ' + (state.max ? 'fa-compress' : 'fa-expand')"/>
+            <span class="d-none d-xl-inline ms-1" t-esc="state.max ? 'Réduire' : 'Agrandir'"/>
+        </button>
+        <div class="position-relative">
+            <button class="btn btn-sm btn-light" t-on-click="() => this.state.open = !state.open" t-att-disabled="state.busy"
+                    title="Exporter ce bloc en Excel">
+                <i t-att-class="'fa ' + (state.busy ? 'fa-spinner fa-spin' : 'fa-file-excel-o')"/>
+                <span class="d-none d-xl-inline ms-1">Excel</span>
+            </button>
+            <div t-if="state.open" class="mt-pop mt-pop-end mt-export-menu p-2">
+                <button t-if="props.display" class="mt-export-item" t-on-click="exportDisplay">
+                    <b>Affiché</b>
+                    <span class="text-muted small">Les chiffres du bloc, tels qu'affichés</span>
+                </button>
+                <button t-if="props.detail" class="mt-export-item" t-on-click="exportDetail">
+                    <b>Détaillé</b>
+                    <span class="text-muted small">Les fiches derrière ces chiffres (visites, salariés, cotisations)</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</t>
+
+</templates>
