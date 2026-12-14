@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_mt" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.mt</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Médecine du Travail" string="Médecine du Travail" name="medecine_travail"
+                     groups="medecine_travail.group_mt_manager">
+                    <block title="Cotisations" name="mt_contribution_settings">
+                        <setting string="Cotisation annuelle par salarié"
+                                 help="Montant appliqué lors de la préparation des cotisations de l'année.">
+                            <field name="mt_contribution_rate"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_mt_config_settings" model="ir.actions.act_window">
+        <field name="name">Paramètres</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">inline</field>
+        <field name="context">{'module': 'medecine_travail', 'bin_size': False}</field>
+    </record>
+</odoo>

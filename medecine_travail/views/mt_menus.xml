@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_mt_root" name="Médecine du Travail" sequence="15"
+              web_icon="medecine_travail,static/description/icon.png"
+              groups="medecine_travail.group_mt_secretary"/>
+
+    <menuitem id="menu_mt_dashboard" name="Tableau de bord" parent="menu_mt_root"
+              action="action_mt_dashboard" sequence="1"/>
+
+    <menuitem id="menu_mt_planning" name="Planning" parent="menu_mt_root" sequence="10"/>
+    <menuitem id="menu_mt_planning_board" name="Planning des visites" parent="menu_mt_planning"
+              action="action_mt_planning_board" sequence="1"/>
+    <menuitem id="menu_mt_visit_calendar" name="Calendrier" parent="menu_mt_planning"
+              action="action_mt_visit_calendar" sequence="2"/>
+    <menuitem id="menu_mt_visit" name="Visites médicales" parent="menu_mt_planning"
+              action="action_mt_visit" sequence="3"/>
+
+    <menuitem id="menu_mt_members" name="Adhérents" parent="menu_mt_root" sequence="20"/>
+    <menuitem id="menu_mt_member" name="Entreprises adhérentes" parent="menu_mt_members"
+              action="action_mt_member" sequence="1"/>
+    <menuitem id="menu_mt_worker" name="Salariés suivis" parent="menu_mt_members"
+              action="action_mt_worker" sequence="2"/>
+    <menuitem id="menu_mt_contribution" name="Cotisations" parent="menu_mt_members"
+              action="action_mt_contribution" sequence="3"/>
+
+    <menuitem id="menu_mt_medical" name="Dossiers médicaux" parent="menu_mt_root" sequence="30"
+              groups="medecine_travail.group_mt_nurse"/>
+    <menuitem id="menu_mt_medical_file" name="Dossiers médicaux" parent="menu_mt_medical"
+              action="action_mt_medical_file" sequence="1"/>
+    <menuitem id="menu_mt_access_log" name="Journal des accès" parent="menu_mt_medical"
+              action="action_mt_access_log" sequence="2" groups="medecine_travail.group_mt_doctor"/>
+
+    <menuitem id="menu_mt_reporting" name="Analyses" parent="menu_mt_root" sequence="40"/>
+    <menuitem id="menu_mt_visit_analysis" name="Analyse des visites" parent="menu_mt_reporting"
+              action="action_mt_visit_analysis" sequence="1"/>
+
+    <menuitem id="menu_mt_config" name="Configuration" parent="menu_mt_root" sequence="90"
+              groups="medecine_travail.group_mt_manager"/>
+    <menuitem id="menu_mt_settings" name="Paramètres" parent="menu_mt_config"
+              action="action_mt_config_settings" sequence="1" groups="base.group_system"/>
+    <menuitem id="menu_mt_center" name="Centres médicaux" parent="menu_mt_config"
+              action="action_mt_center" sequence="2"/>
+    <menuitem id="menu_mt_risk" name="Risques professionnels" parent="menu_mt_config"
+              action="action_mt_risk" sequence="3"/>
+</odoo>

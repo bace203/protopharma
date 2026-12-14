@@ -1,0 +1,268 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mt_visit_list" model="ir.ui.view">
+        <field name="name">mt.visit.list</field>
+        <field name="model">mt.visit</field>
+        <field name="arch" type="xml">
+            <list string="Visites médicales" sample="1"
+                  decoration-muted="state in ('cancelled',)"
+                  decoration-danger="state == 'absent'">
+                <field name="name"/>
+                <field name="date_start"/>
+                <field name="worker_id"/>
+                <field name="employer_id"/>
+                <field name="visit_type"/>
+                <field name="doctor_id" widget="many2one_avatar_user"/>
+                <field name="center_id" optional="hide"/>
+                <field name="due_date" optional="hide"/>
+                <field name="aptitude" widget="badge"
+                       decoration-success="aptitude == 'fit'"
+                       decoration-warning="aptitude == 'fit_reserve'"
+                       decoration-danger="aptitude in ('unfit_temp', 'unfit')"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'done'"
+                       decoration-info="state == 'planned'"
+                       decoration-warning="state in ('to_plan', 'in_progress')"
+                       decoration-danger="state == 'absent'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_mt_visit_form" model="ir.ui.view">
+        <field name="name">mt.visit.form</field>
+        <field name="model">mt.visit</field>
+        <field name="arch" type="xml">
+            <form string="Visite médicale">
+                <header>
+                    <button name="action_plan" type="object" string="Planifier" class="btn-primary"
+                            invisible="state != 'to_plan' or not date_start"/>
+                    <button name="action_start" type="object" string="Démarrer la visite" class="btn-primary"
+                            invisible="state != 'planned'" groups="medecine_travail.group_mt_nurse"/>
+                    <button name="action_done" type="object" string="Clôturer la visite" class="btn-primary"
+                            invisible="state not in ('planned', 'in_progress') or not aptitude"
+                            groups="medecine_travail.group_mt_doctor"/>
+                    <button name="action_print_convocation" type="object" string="Convocation" icon="fa-print"
+                            invisible="state not in ('planned',)"/>
+                    <button name="action_print_aptitude" type="object" string="Fiche d'aptitude" icon="fa-print"
+                            class="btn-primary" invisible="state != 'done'"/>
+                    <button name="action_absent" type="object" string="Absent"
+                            invisible="state not in ('planned', 'in_progress')"/>
+                    <button name="action_reschedule" type="object" string="Remettre à planifier"
+                            invisible="state not in ('planned', 'absent', 'cancelled')"/>
+                    <button name="action_cancel" type="object" string="Annuler"
+                            invisible="state in ('done', 'cancelled')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="to_plan,planned,in_progress,done"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Absent" bg_color="text-bg-danger" invisible="state != 'absent'"/>
+                    <widget name="web_ribbon" title="Annulée" bg_color="text-bg-secondary" invisible="state != 'cancelled'"/>
+                    <div class="oe_title">
+                        <div class="text-muted"><field name="name" readonly="1"/></div>
+                        <h1><field name="worker_id" placeholder="Salarié…" options="{'no_create': True}"
+                                   readonly="state in ('done', 'cancelled')"/></h1>
+                        <div class="text-muted"><field name="employer_id"/> <span invisible="not job_title">· <field name="job_title"/></span></div>
+                    </div>
+                    <field name="is_doctor" invisible="1"/>
+                    <group>
+                        <group string="Planification">
+                            <field name="visit_type" readonly="state in ('done', 'cancelled')"/>
+                            <field name="date_start" readonly="state in ('done', 'cancelled')"/>
+                            <field name="duration" widget="float_time" readonly="state in ('done', 'cancelled')"/>
+                            <field name="doctor_id" widget="many2one_avatar_user" options="{'no_create': True}"
+                                   readonly="state in ('done', 'cancelled')"/>
+                            <field name="center_id" options="{'no_create': True}" readonly="state in ('done', 'cancelled')"/>
+                        </group>
+                        <group string="Contexte">
+                            <field name="due_date"/>
+                            <field name="reason" placeholder="ex. retour d'arrêt maladie de 45 jours"/>
+                            <field name="risk_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Examen médical" name="medical" groups="medecine_travail.group_mt_nurse">
+                            <div class="alert alert-warning py-2 mb-3" role="alert">
+                                <i class="fa fa-lock me-2" title="Secret médical"/>Données couvertes par le secret médical, invisibles pour le secrétariat et la direction.
+                            </div>
+                            <group>
+                                <group string="Constantes">
+                                    <field name="weight"/>
+                                    <field name="height"/>
+                                    <field name="bmi"/>
+                                    <label for="bp_systolic" string="Tension artérielle"/>
+                                    <div class="o_row">
+                                        <field name="bp_systolic" class="oe_inline"/> /
+                                        <field name="bp_diastolic" class="oe_inline"/> mmHg
+                                    </div>
+                                    <field name="heart_rate"/>
+                                </group>
+                                <group string="Examens">
+                                    <field name="visual_acuity" placeholder="ex. 10/10 – 9/10"/>
+                                    <field name="hearing"/>
+                                </group>
+                            </group>
+                            <field name="clinical_exam" placeholder="Examen clinique, examens complémentaires…"/>
+                            <group>
+                                <field name="medical_conclusion"/>
+                            </group>
+                        </page>
+                        <page string="Avis d'aptitude" name="aptitude">
+                            <group>
+                                <group>
+                                    <field name="aptitude" widget="radio"
+                                           readonly="not is_doctor or state not in ('planned', 'in_progress')"/>
+                                    <field name="next_visit_date"
+                                           readonly="not is_doctor or state in ('done', 'cancelled')"/>
+                                </group>
+                                <group>
+                                    <field name="restrictions" invisible="aptitude == 'fit'"
+                                           readonly="not is_doctor or state in ('done', 'cancelled')"
+                                           placeholder="ex. Pas de port de charges supérieures à 15 kg pendant 3 mois"/>
+                                </group>
+                            </group>
+                            <div class="text-muted small" invisible="is_doctor">
+                                <i class="fa fa-info-circle me-1" title="Information"/>L'avis d'aptitude est rendu par le médecin du travail.
+                            </div>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_mt_visit_calendar" model="ir.ui.view">
+        <field name="name">mt.visit.calendar</field>
+        <field name="model">mt.visit</field>
+        <field name="arch" type="xml">
+            <calendar string="Visites" date_start="date_start" date_delay="duration" color="doctor_id"
+                      mode="week" quick_create="0" event_open_popup="1" scales="day,week,month">
+                <field name="worker_id"/>
+                <field name="employer_id"/>
+                <field name="visit_type"/>
+                <field name="state"/>
+                <field name="doctor_id" filters="1" avatar_field="avatar_128"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="view_mt_visit_kanban" model="ir.ui.view">
+        <field name="name">mt.visit.kanban</field>
+        <field name="model">mt.visit</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" quick_create="0" group_create="0" group_delete="0"
+                    group_edit="0" records_draggable="0" sample="1">
+                <field name="color"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <field name="worker_id" class="fw-bold"/>
+                            <field name="visit_type" widget="badge" decoration-info="1"/>
+                        </div>
+                        <field name="employer_id" class="text-muted small"/>
+                        <div class="small mt-1"><i class="fa fa-clock-o me-1" title="Date"/><field name="date_start"/></div>
+                        <footer class="pt-1">
+                            <field name="aptitude" widget="badge"
+                                   decoration-success="aptitude == 'fit'"
+                                   decoration-warning="aptitude == 'fit_reserve'"
+                                   decoration-danger="aptitude in ('unfit_temp', 'unfit')"/>
+                            <field name="doctor_id" widget="many2one_avatar_user" class="ms-auto"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_mt_visit_pivot" model="ir.ui.view">
+        <field name="name">mt.visit.pivot</field>
+        <field name="model">mt.visit</field>
+        <field name="arch" type="xml">
+            <pivot string="Analyse des visites" sample="1">
+                <field name="visit_type" type="row"/>
+                <field name="date_start" interval="month" type="col"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_mt_visit_graph" model="ir.ui.view">
+        <field name="name">mt.visit.graph</field>
+        <field name="model">mt.visit</field>
+        <field name="arch" type="xml">
+            <graph string="Analyse des visites" type="bar" stacked="1" sample="1">
+                <field name="date_start" interval="month"/>
+                <field name="visit_type"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_mt_visit_search" model="ir.ui.view">
+        <field name="name">mt.visit.search</field>
+        <field name="model">mt.visit</field>
+        <field name="arch" type="xml">
+            <search string="Visites">
+                <field name="worker_id"/>
+                <field name="employer_id"/>
+                <field name="name"/>
+                <field name="doctor_id"/>
+                <field name="center_id"/>
+                <filter name="filter_mine" string="Mes visites" domain="[('doctor_id', '=', uid)]"/>
+                <separator/>
+                <filter name="filter_to_plan" string="À planifier" domain="[('state', '=', 'to_plan')]"/>
+                <filter name="filter_planned" string="Planifiées" domain="[('state', 'in', ('planned', 'in_progress'))]"/>
+                <filter name="filter_done" string="Terminées" domain="[('state', '=', 'done')]"/>
+                <filter name="filter_absent" string="Absences" domain="[('state', '=', 'absent')]"/>
+                <separator/>
+                <filter name="filter_today" string="Aujourd'hui"
+                        domain="[('date_start', '&gt;=', datetime.datetime.combine(context_today(), datetime.time(0, 0, 0)).to_utc().strftime('%Y-%m-%d %H:%M:%S')),
+                                 ('date_start', '&lt;', datetime.datetime.combine(context_today() + relativedelta(days=1), datetime.time(0, 0, 0)).to_utc().strftime('%Y-%m-%d %H:%M:%S'))]"/>
+                <filter name="filter_date" string="Date" date="date_start"/>
+                <separator/>
+                <filter name="filter_unfit" string="Inaptitudes / réserves"
+                        domain="[('aptitude', 'in', ('fit_reserve', 'unfit_temp', 'unfit'))]"/>
+                <group expand="0" string="Regrouper par">
+                    <filter name="group_state" string="Statut" context="{'group_by': 'state'}"/>
+                    <filter name="group_type" string="Type" context="{'group_by': 'visit_type'}"/>
+                    <filter name="group_doctor" string="Médecin" context="{'group_by': 'doctor_id'}"/>
+                    <filter name="group_employer" string="Entreprise" context="{'group_by': 'employer_id'}"/>
+                    <filter name="group_center" string="Centre" context="{'group_by': 'center_id'}"/>
+                    <filter name="group_month" string="Mois" context="{'group_by': 'date_start:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_mt_visit" model="ir.actions.act_window">
+        <field name="name">Visites médicales</field>
+        <field name="res_model">mt.visit</field>
+        <field name="view_mode">list,kanban,calendar,form,pivot,graph</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Programmez une visite médicale</p>
+            <p>Les visites périodiques dues sont générées automatiquement chaque nuit, puis planifiées par glisser-déposer dans le planning.</p>
+        </field>
+    </record>
+
+    <record id="action_mt_visit_calendar" model="ir.actions.act_window">
+        <field name="name">Calendrier des visites</field>
+        <field name="res_model">mt.visit</field>
+        <field name="view_mode">calendar,list,form</field>
+        <field name="domain">[('state', '!=', 'cancelled')]</field>
+    </record>
+
+    <record id="action_mt_visit_analysis" model="ir.actions.act_window">
+        <field name="name">Analyse des visites</field>
+        <field name="res_model">mt.visit</field>
+        <field name="view_mode">graph,pivot,list</field>
+        <field name="domain">[('state', 'in', ('planned', 'in_progress', 'done', 'absent'))]</field>
+        <field name="context">{'search_default_filter_done': 1}</field>
+    </record>
+
+    <record id="action_mt_planning_board" model="ir.actions.client">
+        <field name="name">Planning des visites</field>
+        <field name="tag">mt_planning_board</field>
+    </record>
+
+    <record id="action_mt_dashboard" model="ir.actions.client">
+        <field name="name">Tableau de bord</field>
+        <field name="tag">mt_dashboard</field>
+    </record>
+</odoo>

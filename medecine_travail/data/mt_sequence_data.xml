@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="seq_mt_member" model="ir.sequence">
+        <field name="name">Adhérent médecine du travail</field>
+        <field name="code">mt.member</field>
+        <field name="prefix">ADH-</field>
+        <field name="padding">4</field>
+    </record>
+    <record id="seq_mt_worker" model="ir.sequence">
+        <field name="name">Salarié suivi</field>
+        <field name="code">mt.worker</field>
+        <field name="prefix">SAL-</field>
+        <field name="padding">5</field>
+    </record>
+    <record id="seq_mt_visit" model="ir.sequence">
+        <field name="name">Visite médicale</field>
+        <field name="code">mt.visit</field>
+        <field name="prefix">VM/%(year)s/</field>
+        <field name="padding">5</field>
+    </record>
+    <record id="seq_mt_contribution" model="ir.sequence">
+        <field name="name">Cotisation</field>
+        <field name="code">mt.contribution</field>
+        <field name="prefix">COT/%(year)s/</field>
+        <field name="padding">4</field>
+    </record>
+
+    <record id="base.TND" model="res.currency">
+        <field name="active" eval="True"/>
+    </record>
+</odoo>

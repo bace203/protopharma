@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mt_center_list" model="ir.ui.view">
+        <field name="name">mt.center.list</field>
+        <field name="model">mt.center</field>
+        <field name="arch" type="xml">
+            <list string="Centres médicaux">
+                <field name="sequence" widget="handle"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="city"/>
+                <field name="phone"/>
+                <field name="doctor_ids" widget="many2many_avatar_user"/>
+                <field name="member_count"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_mt_center_form" model="ir.ui.view">
+        <field name="name">mt.center.form</field>
+        <field name="model">mt.center</field>
+        <field name="arch" type="xml">
+            <form string="Centre médical">
+                <sheet>
+                    <widget name="web_ribbon" title="Archivé" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="ex. Centre Sousse Ville"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="code"/>
+                            <field name="street"/>
+                            <field name="city"/>
+                            <field name="phone" widget="phone"/>
+                        </group>
+                        <group>
+                            <field name="doctor_ids" widget="many2many_tags_avatar"/>
+                            <field name="member_count"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_mt_center" model="ir.actions.act_window">
+        <field name="name">Centres médicaux</field>
+        <field name="res_model">mt.center</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Ajoutez vos centres et antennes médicales</p>
+            <p>Chaque entreprise adhérente est rattachée à un centre, ce qui organise le planning multi-sites.</p>
+        </field>
+    </record>
+</odoo>

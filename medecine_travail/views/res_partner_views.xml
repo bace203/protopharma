@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mt_member_kanban" model="ir.ui.view">
+        <field name="name">res.partner.mt.member.kanban</field>
+        <field name="model">res.partner</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <kanban class="o_mt_member_kanban" sample="1">
+                <field name="id"/>
+                <field name="mt_overdue_count"/>
+                <field name="membership_state"/>
+                <templates>
+                    <t t-name="card" class="flex-row">
+                        <aside class="o_kanban_aside_full me-2">
+                            <field name="avatar_128" widget="image" class="o_kanban_image_fill" alt="Logo"/>
+                        </aside>
+                        <main class="ms-1">
+                            <div class="d-flex justify-content-between">
+                                <field name="name" class="fw-bold fs-5"/>
+                                <field name="membership_state" widget="badge"
+                                       decoration-success="membership_state == 'active'"
+                                       decoration-warning="membership_state == 'suspended'"
+                                       decoration-danger="membership_state == 'terminated'"/>
+                            </div>
+                            <div class="text-muted small">
+                                <field name="member_code"/> · <field name="activity_sector"/>
+                            </div>
+                            <div class="small"><i class="fa fa-map-marker me-1" title="Ville"/><field name="city"/></div>
+                            <div class="d-flex gap-3 mt-2 small">
+                                <span><i class="fa fa-users me-1 text-primary" title="Salariés"/><field name="mt_worker_count"/> salariés</span>
+                                <span t-if="record.mt_overdue_count.raw_value" class="text-danger fw-bold">
+                                    <i class="fa fa-exclamation-triangle me-1" title="En retard"/><field name="mt_overdue_count"/> en retard
+                                </span>
+                            </div>
+                            <footer class="mt-auto pt-1 small text-muted">
+                                <span><i class="fa fa-user-md me-1" title="Médecin référent"/><field name="mt_doctor_id"/></span>
+                                <field name="mt_risk_level" widget="badge"
+                                       decoration-danger="mt_risk_level == 'high'"
+                                       decoration-warning="mt_risk_level == 'medium'"
+                                       decoration-info="mt_risk_level == 'low'"/>
+                            </footer>
+                        </main>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_mt_member_list" model="ir.ui.view">
+        <field name="name">res.partner.mt.member.list</field>
+        <field name="model">res.partner</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <list string="Entreprises adhérentes" sample="1"
+                  decoration-muted="membership_state != 'active'">
+                <field name="member_code"/>
+                <field name="name"/>
+                <field name="activity_sector"/>
+                <field name="city"/>
+                <field name="mt_center_id"/>
+                <field name="mt_doctor_id" widget="many2one_avatar_user"/>
+                <field name="mt_worker_count" string="Salariés"/>
+                <field name="mt_overdue_count" string="En retard"
+                       decoration-danger="mt_overdue_count &gt; 0"/>
+                <field name="mt_risk_level" widget="badge"
+                       decoration-danger="mt_risk_level == 'high'"
+                       decoration-warning="mt_risk_level == 'medium'"
+                       decoration-info="mt_risk_level == 'low'"/>
+                <field name="membership_state" widget="badge"
+                       decoration-success="membership_state == 'active'"
+                       decoration-warning="membership_state == 'suspended'"
+                       decoration-danger="membership_state == 'terminated'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_mt_member_form" model="ir.ui.view">
+        <field name="name">res.partner.mt.member.form</field>
+        <field name="model">res.partner</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <form string="Entreprise adhérente">
+                <header>
+                    <field name="membership_state" widget="statusbar" options="{'clickable': '1'}"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_mt_open_workers" type="object" class="oe_stat_button" icon="fa-users">
+                            <field name="mt_worker_count" widget="statinfo" string="Salariés"/>
+                        </button>
+                        <button name="action_mt_open_overdue" type="object" class="oe_stat_button" icon="fa-exclamation-triangle"
+                                invisible="not mt_overdue_count">
+                            <field name="mt_overdue_count" widget="statinfo" string="En retard"/>
+                        </button>
+                        <button name="action_mt_open_visits" type="object" class="oe_stat_button" icon="fa-stethoscope">
+                            <field name="mt_visit_count" widget="statinfo" string="Visites"/>
+                        </button>
+                        <button name="action_mt_open_contributions" type="object" class="oe_stat_button" icon="fa-money">
+                            <field name="mt_contribution_due" widget="statinfo" string="Impayé"/>
+                        </button>
+                    </div>
+                    <field name="avatar_128" invisible="1"/>
+                    <field name="image_1920" widget="image" class="oe_avatar" options="{'preview_image': 'avatar_128'}"/>
+                    <div class="oe_title">
+                        <label for="name" string="Raison sociale"/>
+                        <h1><field name="name" required="1" placeholder="ex. Textiles du Sahel SARL"/></h1>
+                        <div class="text-muted"><field name="member_code" placeholder="Attribué à l'enregistrement"/></div>
+                    </div>
+                    <field name="is_member_company" invisible="1"/>
+                    <field name="is_company" invisible="1"/>
+                    <field name="mt_currency_id" invisible="1"/>
+                    <group>
+                        <group string="Coordonnées">
+                            <field name="vat" string="Matricule fiscal"/>
+                            <field name="street" placeholder="Adresse"/>
+                            <field name="city"/>
+                            <field name="phone" widget="phone"/>
+                            <field name="email" widget="email"/>
+                        </group>
+                        <group string="Adhésion">
+                            <field name="activity_sector"/>
+                            <field name="mt_risk_level" widget="radio" options="{'horizontal': true}"/>
+                            <field name="membership_date"/>
+                            <field name="mt_center_id"/>
+                            <field name="mt_doctor_id" widget="many2one_avatar_user"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Salariés suivis" name="workers">
+                            <field name="mt_worker_ids" context="{'default_employer_id': id}">
+                                <list decoration-danger="surveillance_state == 'late'"
+                                      decoration-warning="surveillance_state == 'soon'">
+                                    <field name="matricule"/>
+                                    <field name="name"/>
+                                    <field name="job_title"/>
+                                    <field name="last_visit_date"/>
+                                    <field name="last_aptitude" widget="badge"
+                                           decoration-success="last_aptitude == 'fit'"
+                                           decoration-warning="last_aptitude == 'fit_reserve'"
+                                           decoration-danger="last_aptitude in ('unfit_temp', 'unfit')"/>
+                                    <field name="next_visit_date"/>
+                                    <field name="surveillance_state" widget="badge"
+                                           decoration-success="surveillance_state == 'ok'"
+                                           decoration-warning="surveillance_state == 'soon'"
+                                           decoration-danger="surveillance_state == 'late'"
+                                           decoration-info="surveillance_state == 'none'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Cotisations" name="contributions">
+                            <field name="mt_contribution_ids" context="{'default_employer_id': id}">
+                                <list decoration-danger="is_overdue" decoration-muted="state == 'cancelled'">
+                                    <field name="name"/>
+                                    <field name="year"/>
+                                    <field name="headcount"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="due_date"/>
+                                    <field name="is_overdue" column_invisible="1"/>
+                                    <field name="state" widget="badge"
+                                           decoration-success="state == 'paid'"
+                                           decoration-warning="state == 'called'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="comment" placeholder="Informations utiles sur l'entreprise, les postes à risque…"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_mt_member_search" model="ir.ui.view">
+        <field name="name">res.partner.mt.member.search</field>
+        <field name="model">res.partner</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <search string="Entreprises adhérentes">
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('member_code', 'ilike', self)]"/>
+                <field name="city"/>
+                <field name="mt_doctor_id"/>
+                <filter name="filter_active_members" string="Adhésion active" domain="[('membership_state', '=', 'active')]"/>
+                <filter name="filter_high_risk" string="Risque élevé" domain="[('mt_risk_level', '=', 'high')]"/>
+                <separator/>
+                <filter name="filter_my" string="Mes entreprises" domain="[('mt_doctor_id', '=', uid)]"/>
+                <group expand="0" string="Regrouper par">
+                    <filter name="group_sector" string="Secteur" context="{'group_by': 'activity_sector'}"/>
+                    <filter name="group_center" string="Centre" context="{'group_by': 'mt_center_id'}"/>
+                    <filter name="group_doctor" string="Médecin référent" context="{'group_by': 'mt_doctor_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_mt_member" model="ir.actions.act_window">
+        <field name="name">Entreprises adhérentes</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('is_member_company', '=', True)]</field>
+        <field name="context">{'default_is_member_company': True, 'default_is_company': True}</field>
+        <field name="search_view_id" ref="view_mt_member_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Enregistrez votre première entreprise adhérente</p>
+            <p>Un numéro d'adhérent est attribué automatiquement. Rattachez-la à un centre et à un médecin référent.</p>
+        </field>
+    </record>
+    <record id="action_mt_member_kanban" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">kanban</field>
+        <field name="view_id" ref="view_mt_member_kanban"/>
+        <field name="act_window_id" ref="action_mt_member"/>
+    </record>
+    <record id="action_mt_member_list" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_mt_member_list"/>
+        <field name="act_window_id" ref="action_mt_member"/>
+    </record>
+    <record id="action_mt_member_form" model="ir.actions.act_window.view">
+        <field name="sequence">3</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_mt_member_form"/>
+        <field name="act_window_id" ref="action_mt_member"/>
+    </record>
+</odoo>

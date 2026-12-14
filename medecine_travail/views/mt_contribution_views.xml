@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mt_contribution_list" model="ir.ui.view">
+        <field name="name">mt.contribution.list</field>
+        <field name="model">mt.contribution</field>
+        <field name="arch" type="xml">
+            <list string="Cotisations" sample="1"
+                  decoration-danger="is_overdue" decoration-muted="state == 'cancelled'">
+                <header>
+                    <button name="action_generate_year" type="object" string="Préparer les cotisations de l'année"
+                            class="btn-primary" display="always" groups="medecine_travail.group_mt_manager"/>
+                    <button name="action_call" type="object" string="Appeler"/>
+                    <button name="action_paid" type="object" string="Marquer payées"/>
+                </header>
+                <field name="name"/>
+                <field name="employer_id"/>
+                <field name="year"/>
+                <field name="headcount"/>
+                <field name="unit_amount" optional="hide"/>
+                <field name="amount" sum="Total"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="due_date"/>
+                <field name="payment_date" optional="show"/>
+                <field name="is_overdue" column_invisible="1"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'paid'"
+                       decoration-warning="state == 'called'"
+                       decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_mt_contribution_form" model="ir.ui.view">
+        <field name="name">mt.contribution.form</field>
+        <field name="model">mt.contribution</field>
+        <field name="arch" type="xml">
+            <form string="Cotisation">
+                <header>
+                    <button name="action_call" type="object" string="Appeler la cotisation" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_paid" type="object" string="Enregistrer le paiement" class="btn-primary"
+                            invisible="state != 'called'"/>
+                    <button name="action_draft" type="object" string="Remettre en brouillon"
+                            invisible="state not in ('called', 'cancelled')"/>
+                    <button name="action_cancel" type="object" string="Annuler"
+                            invisible="state in ('paid', 'cancelled')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,called,paid"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="En retard" bg_color="text-bg-danger" invisible="not is_overdue"/>
+                    <widget name="web_ribbon" title="Payée" bg_color="text-bg-success" invisible="state != 'paid'"/>
+                    <div class="oe_title">
+                        <div class="text-muted"><field name="name" readonly="1"/></div>
+                        <h1><field name="employer_id" options="{'no_create': True}" readonly="state != 'draft'"/></h1>
+                    </div>
+                    <field name="is_overdue" invisible="1"/>
+                    <group>
+                        <group>
+                            <field name="year" options="{'format': false}" readonly="state != 'draft'"/>
+                            <field name="headcount" readonly="state != 'draft'"/>
+                            <field name="unit_amount" readonly="state != 'draft'"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="amount" class="fs-4 fw-bold"/>
+                            <field name="due_date"/>
+                            <field name="payment_date" invisible="state != 'paid'"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_mt_contribution_pivot" model="ir.ui.view">
+        <field name="name">mt.contribution.pivot</field>
+        <field name="model">mt.contribution</field>
+        <field name="arch" type="xml">
+            <pivot string="Cotisations">
+                <field name="year" type="row"/>
+                <field name="state" type="col"/>
+                <field name="amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_mt_contribution_search" model="ir.ui.view">
+        <field name="name">mt.contribution.search</field>
+        <field name="model">mt.contribution</field>
+        <field name="arch" type="xml">
+            <search string="Cotisations">
+                <field name="employer_id"/>
+                <field name="name"/>
+                <field name="year"/>
+                <filter name="filter_overdue" string="En retard" domain="[('is_overdue', '=', True)]"/>
+                <filter name="filter_called" string="À encaisser" domain="[('state', '=', 'called')]"/>
+                <filter name="filter_paid" string="Payées" domain="[('state', '=', 'paid')]"/>
+                <separator/>
+                <filter name="filter_this_year" string="Année en cours"
+                        domain="[('year', '=', context_today().year)]"/>
+                <group expand="0" string="Regrouper par">
+                    <filter name="group_year" string="Année" context="{'group_by': 'year'}"/>
+                    <filter name="group_state" string="Statut" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_mt_contribution" model="ir.actions.act_window">
+        <field name="name">Cotisations</field>
+        <field name="res_model">mt.contribution</field>
+        <field name="view_mode">list,form,pivot</field>
+        <field name="context">{'search_default_filter_this_year': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Aucune cotisation pour l'instant</p>
+            <p>Utilisez « Préparer les cotisations de l'année » : le montant est calculé selon l'effectif suivi.</p>
+        </field>
+    </record>
+</odoo>

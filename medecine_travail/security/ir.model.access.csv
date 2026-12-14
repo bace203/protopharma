@@ -1,0 +1,15 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_mt_center_user,mt.center user,model_mt_center,group_mt_secretary,1,0,0,0
+access_mt_center_manager,mt.center manager,model_mt_center,group_mt_manager,1,1,1,1
+access_mt_risk_user,mt.risk user,model_mt_risk,group_mt_secretary,1,0,0,0
+access_mt_risk_doctor,mt.risk doctor,model_mt_risk,group_mt_doctor,1,1,1,0
+access_mt_risk_manager,mt.risk manager,model_mt_risk,group_mt_manager,1,1,1,1
+access_mt_worker_user,mt.worker user,model_mt_worker,group_mt_secretary,1,1,1,0
+access_mt_worker_manager,mt.worker manager,model_mt_worker,group_mt_manager,1,1,1,1
+access_mt_visit_user,mt.visit user,model_mt_visit,group_mt_secretary,1,1,1,0
+access_mt_visit_manager,mt.visit manager,model_mt_visit,group_mt_manager,1,1,1,1
+access_mt_medical_file_nurse,mt.medical.file nurse,model_mt_medical_file,group_mt_nurse,1,1,1,0
+access_mt_vaccination_nurse,mt.vaccination nurse,model_mt_vaccination,group_mt_nurse,1,1,1,1
+access_mt_contribution_user,mt.contribution user,model_mt_contribution,group_mt_secretary,1,1,1,0
+access_mt_contribution_manager,mt.contribution manager,model_mt_contribution,group_mt_manager,1,1,1,1
+access_mt_access_log_doctor,mt.access.log doctor,model_mt_access_log,group_mt_doctor,1,0,0,0

@@ -1,0 +1,107 @@
+.mt-dashboard {
+    background: #f5f7fb;
+    padding: 24px 28px 40px;
+
+    .mt-dash-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 22px;
+        h1 { font-size: 1.6rem; font-weight: 700; color: #1f2937; }
+    }
+
+    .mt-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 16px;
+        margin-bottom: 18px;
+    }
+
+    .mt-kpi {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        background: #fff;
+        border-radius: 14px;
+        padding: 16px 18px;
+        box-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .08);
+        cursor: pointer;
+        transition: transform .12s ease, box-shadow .12s ease;
+        border-left: 4px solid #6366f1;
+        &:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(16, 24, 40, .10); }
+
+        .mt-kpi-icon {
+            width: 46px; height: 46px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(99, 102, 241, .12); color: #6366f1; font-size: 20px; flex-shrink: 0;
+        }
+        .mt-kpi-value { font-size: 1.65rem; font-weight: 700; line-height: 1.1; color: #1f2937; }
+        .mt-kpi-label { font-size: .85rem; color: #4b5563; font-weight: 500; }
+        .mt-kpi-sub { font-size: .75rem; color: #9ca3af; }
+
+        @each $name, $color in (blue: #3b82f6, amber: #f59e0b, red: #ef4444, green: #10b981) {
+            &.mt-kpi-#{$name} {
+                border-left-color: $color;
+                .mt-kpi-icon { background: rgba($color, .12); color: $color; }
+            }
+        }
+    }
+
+    .mt-dash-row {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+        margin-bottom: 16px;
+        @media (max-width: 1200px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        @media (max-width: 768px) { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .mt-card {
+        background: #fff;
+        border-radius: 14px;
+        padding: 18px 20px;
+        box-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .08);
+        min-width: 0;
+        &.mt-span-2 { grid-column: span 2; @media (max-width: 768px) { grid-column: span 1; } }
+    }
+    .mt-card-title {
+        display: flex; justify-content: space-between; align-items: baseline;
+        font-weight: 700; color: #1f2937; margin-bottom: 14px; font-size: 1rem;
+    }
+
+    .mt-columns {
+        display: flex; align-items: flex-end; gap: 14px; height: 190px; padding-top: 6px;
+        .mt-column { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; }
+        .mt-column-value { font-size: .8rem; font-weight: 600; color: #374151; margin-bottom: 4px; }
+        .mt-column-bar-wrap { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
+        .mt-column-bar {
+            width: 70%; max-width: 54px; min-height: 3px; border-radius: 8px 8px 3px 3px;
+            background: linear-gradient(180deg, #818cf8, #4f46e5);
+            transition: height .4s ease;
+        }
+        .mt-column-label { font-size: .75rem; color: #6b7280; margin-top: 6px; text-transform: capitalize; }
+    }
+
+    .mt-stack-bar {
+        display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: #e5e7eb;
+        > div { height: 100%; }
+    }
+    .mt-legend-row { display: flex; align-items: center; font-size: .85rem; padding: 4px 0; }
+    .mt-legend-pct { width: 44px; text-align: right; }
+
+    .mt-money { font-size: 1.7rem; font-weight: 700; color: #065f46; }
+    .mt-progress { height: 10px; border-radius: 5px; }
+
+    .mt-table td { vertical-align: middle; border-color: #f1f5f9; }
+    .mt-empty { text-align: center; color: #9ca3af; padding: 24px 0; }
+
+    .mt-hbar {
+        display: flex; align-items: center; gap: 10px; font-size: .85rem; margin-bottom: 9px;
+        .mt-hbar-label { width: 165px; color: #374151; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .mt-hbar-track { flex: 1; height: 10px; background: #f1f5f9; border-radius: 5px; overflow: hidden; }
+        .mt-hbar-fill { height: 100%; border-radius: 5px; transition: width .4s ease; }
+        .mt-hbar-value { width: 34px; text-align: right; }
+    }
+}

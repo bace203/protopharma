@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Fiche d'aptitude : document remis à l'employeur et au salarié.
+         Elle ne contient aucune donnée médicale (secret médical). -->
+    <template id="report_mt_aptitude_document">
+        <t t-call="web.external_layout">
+            <div class="page">
+                <h2 class="text-center mt-3 mb-1">FICHE D'APTITUDE MÉDICALE</h2>
+                <p class="text-center text-muted mb-4">
+                    <span t-field="o.visit_type"/> — Réf. <span t-field="o.name"/>
+                </p>
+                <table class="table table-sm table-borderless mb-4">
+                    <tr>
+                        <td style="width:50%;vertical-align:top;">
+                            <strong>Salarié</strong><br/>
+                            <span t-field="o.worker_id.name"/><br/>
+                            Matricule : <span t-field="o.worker_id.matricule"/><br/>
+                            <t t-if="o.worker_id.birth_date">Né(e) le <span t-field="o.worker_id.birth_date"/><br/></t>
+                            Poste : <span t-field="o.worker_id.job_title"/>
+                        </td>
+                        <td style="width:50%;vertical-align:top;">
+                            <strong>Employeur</strong><br/>
+                            <span t-field="o.employer_id.name"/><br/>
+                            N° adhérent : <span t-field="o.employer_id.member_code"/><br/>
+                            <t t-if="o.employer_id.city"><span t-field="o.employer_id.city"/><br/></t>
+                        </td>
+                    </tr>
+                </table>
+                <p>Visite réalisée le <strong t-field="o.date_start" t-options="{'widget': 'date'}"/>
+                    <t t-if="o.center_id"> – <span t-field="o.center_id.name"/></t>.</p>
+
+                <t t-set="colors" t-value="{'fit': '#198754', 'fit_reserve': '#fd7e14', 'unfit_temp': '#dc3545', 'unfit': '#842029'}"/>
+                <div class="my-4 p-3 text-center"
+                     t-attf-style="border:3px solid {{colors.get(o.aptitude, '#6c757d')}};border-radius:8px;">
+                    <div class="text-muted small">AVIS DU MÉDECIN DU TRAVAIL</div>
+                    <div t-attf-style="font-size:26px;font-weight:bold;color:{{colors.get(o.aptitude, '#6c757d')}};">
+                        <span t-field="o.aptitude"/>
+                    </div>
+                    <div class="small">au poste de <span t-field="o.worker_id.job_title"/></div>
+                </div>
+
+                <div t-if="o.restrictions and o.aptitude != 'fit'" class="mb-3">
+                    <strong>Réserves / aménagements de poste :</strong>
+                    <p t-field="o.restrictions"/>
+                </div>
+                <p t-if="o.next_visit_date">Prochaine visite à prévoir avant le <strong t-field="o.next_visit_date"/>.</p>
+
+                <div class="row mt-5">
+                    <div class="col-6 small text-muted">
+                        Le salarié et l'employeur peuvent contester cet avis dans les délais prévus par la réglementation en vigueur.
+                        Ce document ne comporte aucune information couverte par le secret médical.
+                    </div>
+                    <div class="col-6 text-center">
+                        <strong>Le médecin du travail</strong><br/>
+                        <span t-field="o.doctor_id.name"/>
+                        <div style="height:80px;"/>
+                        <span class="small text-muted">Signature et cachet</span>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_mt_aptitude">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="medecine_travail.report_mt_aptitude_document"/>
+            </t>
+        </t>
+    </template>
+
+    <template id="report_mt_convocation_document">
+        <t t-call="web.external_layout">
+            <div class="page">
+                <div class="row mb-4">
+                    <div class="col-6"/>
+                    <div class="col-6">
+                        <strong t-field="o.employer_id.name"/><br/>
+                        <span t-field="o.employer_id.street"/><br/>
+                        <span t-field="o.employer_id.city"/>
+                    </div>
+                </div>
+                <h2 class="mb-4">Convocation à une visite médicale</h2>
+                <p>Madame, Monsieur,</p>
+                <p>Nous vous prions de bien vouloir informer votre salarié(e)
+                    <strong t-field="o.worker_id.name"/> (matricule <span t-field="o.worker_id.matricule"/>,
+                    poste : <span t-field="o.worker_id.job_title"/>) qu'il/elle est convoqué(e) pour une
+                    <strong t-field="o.visit_type"/> :</p>
+                <table class="table table-bordered w-75 mx-auto my-4">
+                    <tr><th style="width:35%;padding:6px 10px;background:#f1f5f9;">Date et heure</th>
+                        <td style="padding:6px 10px;"><span t-field="o.date_start" t-options="{'format': &quot;EEEE d MMMM y 'à' HH:mm&quot;}"/></td></tr>
+                    <tr><th style="padding:6px 10px;background:#f1f5f9;">Lieu</th>
+                        <td style="padding:6px 10px;"><span t-field="o.center_id.name"/><t t-if="o.center_id.street">, <span t-field="o.center_id.street"/></t>
+                            <t t-if="o.center_id.city"> – <span t-field="o.center_id.city"/></t></td></tr>
+                    <tr><th style="padding:6px 10px;background:#f1f5f9;">Médecin</th><td style="padding:6px 10px;"><span t-field="o.doctor_id.name"/></td></tr>
+                </table>
+                <p>Le salarié est prié de se munir de sa carte d'identité, de ses lunettes ou lentilles le cas échéant,
+                    ainsi que de tout document médical utile (ordonnances, comptes rendus, carnet de vaccination).</p>
+                <p>En cas d'empêchement, merci de nous prévenir au moins 48 heures à l'avance afin de reprogrammer la visite.</p>
+                <p class="mt-4">Veuillez agréer, Madame, Monsieur, l'expression de nos salutations distinguées.</p>
+                <p class="mt-4"><strong>Le service de santé au travail</strong></p>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_mt_convocation">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="medecine_travail.report_mt_convocation_document"/>
+            </t>
+        </t>
+    </template>
+</odoo>

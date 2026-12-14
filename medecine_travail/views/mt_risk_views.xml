@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mt_risk_list" model="ir.ui.view">
+        <field name="name">mt.risk.list</field>
+        <field name="model">mt.risk</field>
+        <field name="arch" type="xml">
+            <list string="Risques professionnels" editable="bottom">
+                <field name="name"/>
+                <field name="category"/>
+                <field name="periodicity_months"/>
+                <field name="reinforced"/>
+                <field name="description"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_mt_risk_search" model="ir.ui.view">
+        <field name="name">mt.risk.search</field>
+        <field name="model">mt.risk</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter name="filter_reinforced" string="Surveillance renforcée" domain="[('reinforced', '=', True)]"/>
+                <group expand="0" string="Regrouper par">
+                    <filter name="group_category" string="Famille" context="{'group_by': 'category'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_mt_risk" model="ir.actions.act_window">
+        <field name="name">Risques professionnels</field>
+        <field name="res_model">mt.risk</field>
+        <field name="view_mode">list</field>
+    </record>
+</odoo>

@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mt_worker_kanban" model="ir.ui.view">
+        <field name="name">mt.worker.kanban</field>
+        <field name="model">mt.worker</field>
+        <field name="arch" type="xml">
+            <kanban sample="1">
+                <field name="id"/>
+                <field name="surveillance_state"/>
+                <templates>
+                    <t t-name="card" class="flex-row">
+                        <aside class="o_kanban_aside_full me-2">
+                            <field name="avatar_128" widget="image" class="o_kanban_image_fill" alt="Avatar"/>
+                        </aside>
+                        <main class="ms-1">
+                            <field name="name" class="fw-bold fs-6"/>
+                            <div class="text-muted small"><field name="job_title"/></div>
+                            <div class="small"><i class="fa fa-building-o me-1" title="Entreprise"/><field name="employer_id"/></div>
+                            <div class="mt-1"><field name="risk_ids" widget="many2many_tags" options="{'color_field': 'color'}"/></div>
+                            <footer class="mt-auto pt-1 small">
+                                <span class="text-muted">Échéance : <field name="next_visit_date"/></span>
+                                <field name="surveillance_state" widget="badge"
+                                       decoration-success="surveillance_state == 'ok'"
+                                       decoration-warning="surveillance_state == 'soon'"
+                                       decoration-danger="surveillance_state == 'late'"
+                                       decoration-info="surveillance_state == 'none'"/>
+                            </footer>
+                        </main>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_mt_worker_list" model="ir.ui.view">
+        <field name="name">mt.worker.list</field>
+        <field name="model">mt.worker</field>
+        <field name="arch" type="xml">
+            <list string="Salariés suivis" sample="1"
+                  decoration-danger="surveillance_state == 'late'">
+                <field name="matricule"/>
+                <field name="name"/>
+                <field name="employer_id"/>
+                <field name="job_title"/>
+                <field name="risk_ids" widget="many2many_tags" options="{'color_field': 'color'}" optional="show"/>
+                <field name="age" optional="hide"/>
+                <field name="last_visit_date" optional="show"/>
+                <field name="last_aptitude" widget="badge" optional="show"
+                       decoration-success="last_aptitude == 'fit'"
+                       decoration-warning="last_aptitude == 'fit_reserve'"
+                       decoration-danger="last_aptitude in ('unfit_temp', 'unfit')"/>
+                <field name="next_visit_date"/>
+                <field name="surveillance_state" widget="badge"
+                       decoration-success="surveillance_state == 'ok'"
+                       decoration-warning="surveillance_state == 'soon'"
+                       decoration-danger="surveillance_state == 'late'"
+                       decoration-info="surveillance_state == 'none'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_mt_worker_form" model="ir.ui.view">
+        <field name="name">mt.worker.form</field>
+        <field name="model">mt.worker</field>
+        <field name="arch" type="xml">
+            <form string="Salarié">
+                <header>
+                    <button name="action_new_visit" type="object" string="Nouvelle visite" class="btn-primary"/>
+                    <button name="action_open_medical_file" type="object" string="Dossier médical"
+                            icon="fa-lock" groups="medecine_travail.group_mt_nurse"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_visits" type="object" class="oe_stat_button" icon="fa-stethoscope">
+                            <field name="visit_count" widget="statinfo" string="Visites"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="En retard" bg_color="text-bg-danger"
+                            invisible="surveillance_state != 'late'"/>
+                    <widget name="web_ribbon" title="Archivé" bg_color="text-bg-secondary" invisible="active"/>
+                    <field name="avatar_128" invisible="1"/>
+                    <field name="image_1920" widget="image" class="oe_avatar" options="{'preview_image': 'avatar_128'}"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="ex. Mohamed Ben Ali"/></h1>
+                        <div class="text-muted"><field name="matricule" placeholder="Attribué à l'enregistrement"/></div>
+                    </div>
+                    <group>
+                        <group string="Identité">
+                            <field name="gender" widget="radio" options="{'horizontal': true}"/>
+                            <field name="birth_date"/>
+                            <field name="age" invisible="not birth_date"/>
+                            <field name="national_id"/>
+                            <field name="phone" widget="phone"/>
+                        </group>
+                        <group string="Poste de travail">
+                            <field name="employer_id" options="{'no_create': True}"/>
+                            <field name="job_title"/>
+                            <field name="hire_date"/>
+                            <field name="risk_ids" widget="many2many_tags" options="{'color_field': 'color', 'no_create': True}"/>
+                            <field name="periodicity_months"/>
+                        </group>
+                    </group>
+                    <group string="Suivi médical">
+                        <group>
+                            <field name="last_visit_date"/>
+                            <field name="last_aptitude" widget="badge"
+                                   decoration-success="last_aptitude == 'fit'"
+                                   decoration-warning="last_aptitude == 'fit_reserve'"
+                                   decoration-danger="last_aptitude in ('unfit_temp', 'unfit')"/>
+                        </group>
+                        <group>
+                            <field name="next_visit_date"/>
+                            <field name="surveillance_state" widget="badge"
+                                   decoration-success="surveillance_state == 'ok'"
+                                   decoration-warning="surveillance_state == 'soon'"
+                                   decoration-danger="surveillance_state == 'late'"
+                                   decoration-info="surveillance_state == 'none'"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Visites" name="visits">
+                            <field name="visit_ids" readonly="1">
+                                <list decoration-muted="state in ('cancelled', 'absent')">
+                                    <field name="name"/>
+                                    <field name="date_start"/>
+                                    <field name="visit_type"/>
+                                    <field name="doctor_id" widget="many2one_avatar_user"/>
+                                    <field name="aptitude" widget="badge"
+                                           decoration-success="aptitude == 'fit'"
+                                           decoration-warning="aptitude == 'fit_reserve'"
+                                           decoration-danger="aptitude in ('unfit_temp', 'unfit')"/>
+                                    <field name="state" widget="badge"
+                                           decoration-success="state == 'done'"
+                                           decoration-info="state == 'planned'"
+                                           decoration-warning="state in ('to_plan', 'in_progress')"
+                                           decoration-danger="state == 'absent'"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_mt_worker_search" model="ir.ui.view">
+        <field name="name">mt.worker.search</field>
+        <field name="model">mt.worker</field>
+        <field name="arch" type="xml">
+            <search string="Salariés">
+                <field name="name" filter_domain="['|', '|', ('name', 'ilike', self), ('matricule', 'ilike', self), ('national_id', 'ilike', self)]"/>
+                <field name="employer_id"/>
+                <field name="job_title"/>
+                <field name="risk_ids"/>
+                <filter name="filter_late" string="Visite en retard" domain="[('surveillance_state', '=', 'late')]"/>
+                <filter name="filter_soon" string="Visite à prévoir (30 j)" domain="[('surveillance_state', '=', 'soon')]"/>
+                <filter name="filter_ok" string="À jour" domain="[('surveillance_state', '=', 'ok')]"/>
+                <separator/>
+                <filter name="filter_unfit" string="Inaptes / réserves" domain="[('last_aptitude', 'in', ('fit_reserve', 'unfit_temp', 'unfit'))]"/>
+                <filter name="filter_reinforced" string="Surveillance renforcée" domain="[('risk_ids.reinforced', '=', True)]"/>
+                <separator/>
+                <filter name="filter_archived" string="Archivés" domain="[('active', '=', False)]"/>
+                <group expand="0" string="Regrouper par">
+                    <filter name="group_employer" string="Entreprise" context="{'group_by': 'employer_id'}"/>
+                    <filter name="group_aptitude" string="Dernier avis" context="{'group_by': 'last_aptitude'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_mt_worker" model="ir.actions.act_window">
+        <field name="name">Salariés suivis</field>
+        <field name="res_model">mt.worker</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Ajoutez les salariés des entreprises adhérentes</p>
+            <p>La prochaine échéance de visite est calculée automatiquement selon les risques du poste.</p>
+        </field>
+    </record>
+</odoo>

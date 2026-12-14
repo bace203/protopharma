@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="module_category_mt" model="ir.module.category">
+        <field name="name">Médecine du Travail</field>
+        <field name="description">Accès au système de santé au travail. Les données médicales ne sont visibles que par le personnel médical.</field>
+        <field name="sequence">20</field>
+    </record>
+
+    <!-- Administratif : planning, entreprises, salariés. Aucun accès médical. -->
+    <record id="group_mt_secretary" model="res.groups">
+        <field name="name">Secrétariat / Assistant(e)</field>
+        <field name="category_id" ref="module_category_mt"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="comment">Planifie les visites, gère les entreprises adhérentes et les salariés. N'a pas accès aux données médicales.</field>
+    </record>
+
+    <!-- Personnel médical : infirmier(e) -->
+    <record id="group_mt_nurse" model="res.groups">
+        <field name="name">Infirmier(e)</field>
+        <field name="category_id" ref="module_category_mt"/>
+        <field name="implied_ids" eval="[(4, ref('group_mt_secretary'))]"/>
+        <field name="comment">Accès au dossier médical et à la prise des constantes.</field>
+    </record>
+
+    <!-- Médecin du travail : décide de l'aptitude -->
+    <record id="group_mt_doctor" model="res.groups">
+        <field name="name">Médecin du travail</field>
+        <field name="category_id" ref="module_category_mt"/>
+        <field name="implied_ids" eval="[(4, ref('group_mt_nurse'))]"/>
+        <field name="comment">Réalise les visites, rend les avis d'aptitude et consulte le journal des accès aux dossiers.</field>
+    </record>
+
+    <!-- Direction : pilotage et configuration, sans accès aux données médicales -->
+    <record id="group_mt_manager" model="res.groups">
+        <field name="name">Direction / Administration</field>
+        <field name="category_id" ref="module_category_mt"/>
+        <field name="implied_ids" eval="[(4, ref('group_mt_secretary'))]"/>
+        <field name="comment">Pilotage, cotisations et configuration. Le secret médical s'applique : pas d'accès aux dossiers médicaux.</field>
+    </record>
+
+    <record id="base.user_admin" model="res.users">
+        <field name="groups_id" eval="[(4, ref('group_mt_manager')), (4, ref('group_mt_doctor'))]"/>
+    </record>
+</odoo>

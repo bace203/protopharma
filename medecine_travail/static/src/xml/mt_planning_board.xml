@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="medecine_travail.PlanningBoard">
+    <div class="o_action mt-planning">
+        <div t-if="!state.data" class="d-flex justify-content-center align-items-center h-100">
+            <i class="fa fa-circle-o-notch fa-spin fa-2x text-muted"/>
+        </div>
+        <t t-else="">
+            <t t-set="data" t-value="state.data"/>
+            <!-- Barre d'outils -->
+            <div class="mt-pl-toolbar">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <div class="btn-group">
+                        <button class="btn btn-light border" t-on-click="() => this.shiftWeek(-1)" title="Semaine précédente">
+                            <i class="fa fa-chevron-left"/>
+                        </button>
+                        <button class="btn btn-light border" t-att-class="{'active fw-bold': isCurrentWeek}" t-on-click="goToday">
+                            Aujourd'hui
+                        </button>
+                        <button class="btn btn-light border" t-on-click="() => this.shiftWeek(1)" title="Semaine suivante">
+                            <i class="fa fa-chevron-right"/>
+                        </button>
+                    </div>
+                    <h2 class="mt-pl-week mb-0 ms-2" t-esc="weekLabel"/>
+                    <span class="badge rounded-pill text-bg-light border ms-1">
+                        <t t-esc="weekCount"/> visite<t t-if="weekCount > 1">s</t>
+                    </span>
+                    <i t-if="state.loading" class="fa fa-circle-o-notch fa-spin text-muted ms-1"/>
+                </div>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <div class="mt-pl-select">
+                        <i class="fa fa-user-md"/>
+                        <select class="form-select form-select-sm" t-on-change="onDoctorChange" name="doctor">
+                            <option value="0" t-att-selected="!state.doctorId">Tous les médecins</option>
+                            <option t-foreach="data.doctors" t-as="doc" t-key="doc.id" t-att-value="doc.id"
+                                    t-att-selected="state.doctorId === doc.id" t-esc="doc.name"/>
+                        </select>
+                    </div>
+                    <div class="mt-pl-select">
+                        <i class="fa fa-hospital-o"/>
+                        <select class="form-select form-select-sm" t-on-change="onCenterChange" name="center">
+                            <option value="0" t-att-selected="!state.centerId">Tous les centres</option>
+                            <option t-foreach="data.centers" t-as="center" t-key="center.id" t-att-value="center.id"
+                                    t-att-selected="state.centerId === center.id" t-esc="center.name"/>
+                        </select>
+                    </div>
+                    <button class="btn btn-secondary btn-sm" t-on-click="openList" title="Liste des visites">
+                        <i class="fa fa-list"/>
+                    </button>
+                    <button class="btn btn-primary btn-sm" t-on-click="newVisit">
+                        <i class="fa fa-plus me-1"/>Visite
+                    </button>
+                </div>
+            </div>
+
+            <div class="mt-pl-body">
+                <!-- Visites à planifier -->
+                <aside class="mt-pl-backlog">
+                    <div class="mt-pl-backlog-head">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <strong>À planifier</strong>
+                            <span class="badge rounded-pill text-bg-warning" t-esc="data.to_plan_count"/>
+                        </div>
+                        <div class="small text-muted mb-2">Glissez une carte sur le planning.</div>
+                        <input type="search" class="form-control form-control-sm" placeholder="Rechercher un salarié…"
+                               t-att-value="state.search" t-on-input="onSearch"/>
+                    </div>
+                    <div class="mt-pl-backlog-list">
+                        <div t-foreach="backlog" t-as="visit" t-key="visit.id"
+                             class="mt-pl-todo" draggable="true"
+                             t-attf-style="--mt-type: {{typeColors[visit.type]}}"
+                             t-on-dragstart="(ev) => this.onDragStart(ev, visit)"
+                             t-on-dragend="onDragEnd"
+                             t-on-click="() => this.openVisit(visit)">
+                            <div class="d-flex justify-content-between align-items-start gap-1">
+                                <span class="fw-semibold text-truncate" t-esc="visit.worker"/>
+                                <i class="fa fa-arrows text-muted small mt-1" title="Glisser"/>
+                            </div>
+                            <div class="small text-muted text-truncate" t-esc="visit.employer"/>
+                            <div class="d-flex justify-content-between align-items-center mt-1 gap-1">
+                                <span class="mt-type-pill" t-attf-style="background: {{typeColors[visit.type]}}" t-esc="typeLabels[visit.type]"/>
+                                <t t-set="due" t-value="dueInfo(visit)"/>
+                                <span t-if="due" class="badge" t-att-class="due.cls" t-esc="due.label"/>
+                            </div>
+                        </div>
+                        <div t-if="!backlog.length" class="mt-pl-empty">
+                            <i class="fa fa-check-circle fa-2x text-success mb-2"/>
+                            <div t-if="state.search">Aucun résultat.</div>
+                            <div t-else="">Rien à planifier.</div>
+                        </div>
+                    </div>
+                    <div class="mt-pl-backlog-foot">
+                        <button class="btn btn-outline-primary btn-sm w-100" t-on-click="generateDue">
+                            <i class="fa fa-magic me-1"/>Générer les visites dues
+                        </button>
+                    </div>
+                </aside>
+
+                <!-- Grille de la semaine -->
+                <section class="mt-pl-calendar">
+                    <div class="mt-pl-days-head">
+                        <div class="mt-pl-gutter"/>
+                        <div t-foreach="days" t-as="day" t-key="day.iso" class="mt-pl-day-head"
+                             t-att-class="{'mt-today': day.isToday, 'mt-past': day.isPast}">
+                            <span class="mt-pl-day-name" t-esc="day.name"/>
+                            <span class="mt-pl-day-date" t-esc="day.label"/>
+                        </div>
+                    </div>
+                    <div class="mt-pl-grid" t-ref="grid">
+                        <div class="mt-pl-gutter">
+                            <div t-foreach="hours" t-as="h" t-key="h.hour" class="mt-pl-hour"
+                                 t-att-class="{'mt-break': h.isBreak}" t-attf-style="height: {{HOUR_PX}}px">
+                                <span t-esc="h.label"/>
+                            </div>
+                        </div>
+                        <div t-foreach="days" t-as="day" t-key="day.iso" class="mt-pl-day"
+                             t-att-class="{'mt-today': day.isToday, 'mt-past': day.isPast, 'mt-drop-target': state.dropDay === day.index}"
+                             t-attf-style="height: {{gridHeight}}px"
+                             t-att-data-day="day.iso"
+                             t-on-dragover="(ev) => this.onDragOver(ev, day)"
+                             t-on-dragleave="(ev) => this.onDragLeave(ev, day)"
+                             t-on-drop="(ev) => this.onDrop(ev, day)">
+                            <div t-foreach="hours" t-as="h" t-key="h.hour" class="mt-pl-slot"
+                                 t-attf-style="height: {{HOUR_PX}}px"/>
+                            <div class="mt-pl-break" t-att-style="breakStyle"><span>Pause</span></div>
+                            <div t-if="day.isToday and nowLineStyle" class="mt-pl-now" t-att-style="nowLineStyle"/>
+                            <div t-if="state.preview and state.preview.dayIndex === day.index"
+                                 class="mt-pl-preview" t-att-style="state.preview.style">
+                                <span t-esc="state.preview.label"/>
+                            </div>
+                            <div t-foreach="visitsForDay(day)" t-as="item" t-key="item.visit.id"
+                                 class="mt-pl-visit" t-att-style="item.style"
+                                 t-att-class="'mt-state-' + item.visit.state + (item.compact ? ' mt-compact' : '')"
+                                 t-att-draggable="['done', 'cancelled'].includes(item.visit.state) ? 'false' : 'true'"
+                                 t-att-title="item.visit.worker + ' — ' + item.visit.type_label + ' (' + item.visit.state_label + ')'"
+                                 t-on-dragstart="(ev) => this.onDragStart(ev, item.visit)"
+                                 t-on-dragend="onDragEnd"
+                                 t-on-click="() => this.openVisit(item.visit)">
+                                <div class="mt-pl-visit-top">
+                                    <span class="mt-pl-visit-time" t-esc="item.timeLabel"/>
+                                    <span t-if="!state.doctorId and item.visit.doctor" class="mt-pl-doc"
+                                          t-attf-style="background: {{doctorColor(item.visit.doctor_id)}}"
+                                          t-att-title="item.visit.doctor" t-esc="doctorInitials(item.visit.doctor)"/>
+                                    <i t-if="item.visit.state === 'done'" class="fa fa-check-circle mt-pl-state-icon" title="Terminée"/>
+                                    <i t-if="item.visit.state === 'in_progress'" class="fa fa-stethoscope mt-pl-state-icon" title="En cours"/>
+                                    <i t-if="item.visit.state === 'absent'" class="fa fa-user-times mt-pl-state-icon" title="Absent"/>
+                                </div>
+                                <div class="mt-pl-visit-name" t-esc="item.visit.worker"/>
+                                <div class="mt-pl-visit-sub" t-esc="item.visit.employer"/>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Légende -->
+            <div class="mt-pl-legend">
+                <span t-foreach="typeKeys" t-as="key" t-key="key" class="me-3">
+                    <span class="mt-dot" t-attf-style="background: {{typeColors[key]}}"/><t t-esc="typeLabels[key]"/>
+                </span>
+                <span class="ms-auto text-muted">
+                    <i class="fa fa-check-circle me-1"/>Terminée
+                    <i class="fa fa-stethoscope ms-3 me-1"/>En cours
+                    <i class="fa fa-user-times ms-3 me-1"/>Absent
+                </span>
+            </div>
+        </t>
+    </div>
+</t>
+</templates>

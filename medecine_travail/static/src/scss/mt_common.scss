@@ -1,0 +1,30 @@
+// Palette partagée du module Médecine du Travail
+$mt-blue: #3b82f6;
+$mt-green: #10b981;
+$mt-amber: #f59e0b;
+$mt-red: #ef4444;
+$mt-purple: #8b5cf6;
+$mt-teal: #14b8a6;
+$mt-ink: #1f2937;
+$mt-muted: #6b7280;
+$mt-line: #e5e7eb;
+$mt-bg: #f5f7fb;
+
+.mt-type-pill {
+    display: inline-block;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 10px;
+    white-space: nowrap;
+}
+
+.mt-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 8px;
+    flex-shrink: 0;
+}

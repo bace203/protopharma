@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mt_medical_file_list" model="ir.ui.view">
+        <field name="name">mt.medical.file.list</field>
+        <field name="model">mt.medical.file</field>
+        <field name="arch" type="xml">
+            <list string="Dossiers médicaux" create="0">
+                <field name="matricule"/>
+                <field name="worker_id"/>
+                <field name="employer_id"/>
+                <field name="job_title"/>
+                <field name="blood_group"/>
+                <field name="last_aptitude" widget="badge"
+                       decoration-success="last_aptitude == 'fit'"
+                       decoration-warning="last_aptitude == 'fit_reserve'"
+                       decoration-danger="last_aptitude in ('unfit_temp', 'unfit')"/>
+                <field name="next_visit_date"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_mt_medical_file_form" model="ir.ui.view">
+        <field name="name">mt.medical.file.form</field>
+        <field name="model">mt.medical.file</field>
+        <field name="arch" type="xml">
+            <form string="Dossier médical" create="0">
+                <sheet>
+                    <div class="alert alert-warning d-flex align-items-center gap-2 mb-3" role="alert">
+                        <i class="fa fa-lock fa-lg" title="Secret médical"/>
+                        <span>Document couvert par le secret médical. Chaque consultation est enregistrée dans le journal des accès.</span>
+                    </div>
+                    <field name="avatar_128" widget="image" class="oe_avatar" readonly="1"/>
+                    <div class="oe_title">
+                        <h1><field name="worker_id" readonly="id" options="{'no_create': True}"/></h1>
+                        <div class="text-muted">
+                            <field name="matricule" class="me-2"/>
+                            <field name="employer_id" class="me-2"/>
+                        </div>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="job_title"/>
+                            <field name="gender"/>
+                            <field name="age"/>
+                            <field name="risk_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                        </group>
+                        <group>
+                            <field name="blood_group"/>
+                            <field name="tobacco"/>
+                            <field name="last_aptitude" widget="badge"
+                                   decoration-success="last_aptitude == 'fit'"
+                                   decoration-warning="last_aptitude == 'fit_reserve'"
+                                   decoration-danger="last_aptitude in ('unfit_temp', 'unfit')"/>
+                            <field name="next_visit_date"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Antécédents" name="history">
+                            <group>
+                                <group>
+                                    <field name="allergies" placeholder="Aucune allergie connue"/>
+                                    <field name="medical_history"/>
+                                    <field name="surgical_history"/>
+                                </group>
+                                <group>
+                                    <field name="family_history"/>
+                                    <field name="current_treatment"/>
+                                </group>
+                            </group>
+                            <field name="notes" placeholder="Notes libres du médecin…"/>
+                        </page>
+                        <page string="Consultations" name="consultations">
+                            <field name="visit_ids" readonly="1">
+                                <list decoration-muted="state != 'done'">
+                                    <field name="date_start"/>
+                                    <field name="visit_type"/>
+                                    <field name="doctor_id" widget="many2one_avatar_user"/>
+                                    <field name="weight"/>
+                                    <field name="bmi"/>
+                                    <field name="bp_systolic" string="TA sys."/>
+                                    <field name="bp_diastolic" string="TA dia."/>
+                                    <field name="hearing"/>
+                                    <field name="aptitude" widget="badge"
+                                           decoration-success="aptitude == 'fit'"
+                                           decoration-warning="aptitude == 'fit_reserve'"
+                                           decoration-danger="aptitude in ('unfit_temp', 'unfit')"/>
+                                    <field name="state" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Vaccinations" name="vaccinations">
+                            <field name="vaccination_ids">
+                                <list editable="bottom">
+                                    <field name="vaccine"/>
+                                    <field name="date"/>
+                                    <field name="booster_date"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Journal des accès" name="access_log" groups="medecine_travail.group_mt_doctor">
+                            <field name="access_log_ids" readonly="1">
+                                <list create="0" delete="0" limit="20">
+                                    <field name="date"/>
+                                    <field name="user_id" widget="many2one_avatar_user"/>
+                                    <field name="action" widget="badge"
+                                           decoration-info="action == 'read'"
+                                           decoration-warning="action == 'write'"
+                                           decoration-success="action == 'create'"/>
+                                    <field name="ip_address"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_mt_medical_file_search" model="ir.ui.view">
+        <field name="name">mt.medical.file.search</field>
+        <field name="model">mt.medical.file</field>
+        <field name="arch" type="xml">
+            <search string="Dossiers médicaux">
+                <field name="worker_id"/>
+                <field name="matricule"/>
+                <field name="employer_id"/>
+                <filter name="filter_unfit" string="Inaptes / réserves"
+                        domain="[('last_aptitude', 'in', ('fit_reserve', 'unfit_temp', 'unfit'))]"/>
+                <group expand="0" string="Regrouper par">
+                    <filter name="group_employer" string="Entreprise" context="{'group_by': 'employer_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_mt_medical_file" model="ir.actions.act_window">
+        <field name="name">Dossiers médicaux</field>
+        <field name="res_model">mt.medical.file</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">Aucun dossier médical</p>
+            <p>Le dossier est créé depuis la fiche du salarié (bouton « Dossier médical »).</p>
+        </field>
+    </record>
+</odoo>

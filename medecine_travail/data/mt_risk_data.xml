@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="risk_noise" model="mt.risk">
+        <field name="name">Bruit</field>
+        <field name="category">physical</field>
+        <field name="periodicity_months">12</field>
+        <field name="reinforced" eval="False"/>
+        <field name="color">1</field>
+        <field name="description">Protections auditives, audiogramme annuel.</field>
+    </record>
+    <record id="risk_dust" model="mt.risk">
+        <field name="name">Poussières et silice</field>
+        <field name="category">physical</field>
+        <field name="periodicity_months">12</field>
+        <field name="reinforced" eval="True"/>
+        <field name="color">2</field>
+        <field name="description">Aspiration à la source, masques FFP2, radiographie pulmonaire.</field>
+    </record>
+    <record id="risk_vibration" model="mt.risk">
+        <field name="name">Vibrations</field>
+        <field name="category">physical</field>
+        <field name="periodicity_months">12</field>
+        <field name="reinforced" eval="False"/>
+        <field name="color">3</field>
+        <field name="description">Limitation du temps d&apos;exposition, outils anti-vibratiles.</field>
+    </record>
+    <record id="risk_heat" model="mt.risk">
+        <field name="name">Ambiance thermique (chaleur)</field>
+        <field name="category">physical</field>
+        <field name="periodicity_months">12</field>
+        <field name="reinforced" eval="False"/>
+        <field name="color">4</field>
+        <field name="description">Hydratation, pauses, ventilation.</field>
+    </record>
+    <record id="risk_height" model="mt.risk">
+        <field name="name">Travail en hauteur</field>
+        <field name="category">physical</field>
+        <field name="periodicity_months">12</field>
+        <field name="reinforced" eval="True"/>
+        <field name="color">5</field>
+        <field name="description">Harnais, garde-corps, aptitude au vertige.</field>
+    </record>
+    <record id="risk_chemical" model="mt.risk">
+        <field name="name">Agents chimiques dangereux</field>
+        <field name="category">chemical</field>
+        <field name="periodicity_months">6</field>
+        <field name="reinforced" eval="True"/>
+        <field name="color">6</field>
+        <field name="description">Fiches de données de sécurité, EPI, bilan biologique.</field>
+    </record>
+    <record id="risk_cmr" model="mt.risk">
+        <field name="name">Agents cancérogènes (CMR)</field>
+        <field name="category">chemical</field>
+        <field name="periodicity_months">6</field>
+        <field name="reinforced" eval="True"/>
+        <field name="color">7</field>
+        <field name="description">Substitution, confinement, suivi post-exposition.</field>
+    </record>
+    <record id="risk_biological" model="mt.risk">
+        <field name="name">Agents biologiques</field>
+        <field name="category">biological</field>
+        <field name="periodicity_months">6</field>
+        <field name="reinforced" eval="True"/>
+        <field name="color">8</field>
+        <field name="description">Vaccinations à jour, protocole d&apos;accident d&apos;exposition au sang.</field>
+    </record>
+    <record id="risk_manual" model="mt.risk">
+        <field name="name">Manutention manuelle de charges</field>
+        <field name="category">ergonomic</field>
+        <field name="periodicity_months">12</field>
+        <field name="reinforced" eval="False"/>
+        <field name="color">9</field>
+        <field name="description">Aides à la manutention, formation gestes et postures.</field>
+    </record>
+    <record id="risk_screen" model="mt.risk">
+        <field name="name">Travail sur écran</field>
+        <field name="category">ergonomic</field>
+        <field name="periodicity_months">24</field>
+        <field name="reinforced" eval="False"/>
+        <field name="color">10</field>
+        <field name="description">Ergonomie du poste, pauses visuelles.</field>
+    </record>
+    <record id="risk_night" model="mt.risk">
+        <field name="name">Travail de nuit / posté</field>
+        <field name="category">organisational</field>
+        <field name="periodicity_months">6</field>
+        <field name="reinforced" eval="True"/>
+        <field name="color">11</field>
+        <field name="description">Surveillance renforcée du sommeil et de la vigilance.</field>
+    </record>
+    <record id="risk_driving" model="mt.risk">
+        <field name="name">Conduite de véhicules et d&apos;engins</field>
+        <field name="category">organisational</field>
+        <field name="periodicity_months">12</field>
+        <field name="reinforced" eval="True"/>
+        <field name="color">1</field>
+        <field name="description">Contrôle de la vision et de la vigilance.</field>
+    </record>
+    <record id="risk_stress" model="mt.risk">
+        <field name="name">Risques psychosociaux</field>
+        <field name="category">psychosocial</field>
+        <field name="periodicity_months">12</field>
+        <field name="reinforced" eval="False"/>
+        <field name="color">2</field>
+        <field name="description">Écoute, organisation du travail, prévention du harcèlement.</field>
+    </record>
+</odoo>
