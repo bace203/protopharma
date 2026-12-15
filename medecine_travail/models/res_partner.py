@@ -6,6 +6,7 @@ class ResPartner(models.Model):
 
     is_member_company = fields.Boolean('Entreprise adhérente', index=True)
     member_code = fields.Char("N° d'adhérent", copy=False, readonly=True, index=True)
+    cnss_number = fields.Char("N° d'affiliation CNSS", help="Numéro d'affiliation de l'employeur à la CNSS.")
     activity_sector = fields.Selection([
         ('industry', 'Industrie'),
         ('textile', 'Textile & habillement'),

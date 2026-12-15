@@ -111,8 +111,10 @@
                     <field name="mt_currency_id" invisible="1"/>
                     <group>
                         <group string="Coordonnées">
-                            <field name="vat" string="Matricule fiscal"/>
+                            <field name="vat" string="Matricule fiscal" placeholder="1234567A/A/M/000"/>
+                            <field name="cnss_number" placeholder="12345678-12"/>
                             <field name="street" placeholder="Adresse"/>
+                            <field name="zip" placeholder="Code postal"/>
                             <field name="city"/>
                             <field name="phone" widget="phone"/>
                             <field name="email" widget="email"/>
@@ -179,7 +181,7 @@
         <field name="priority">100</field>
         <field name="arch" type="xml">
             <search string="Entreprises adhérentes">
-                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('member_code', 'ilike', self)]"/>
+                <field name="name" filter_domain="['|', '|', '|', ('name', 'ilike', self), ('member_code', 'ilike', self), ('vat', 'ilike', self), ('cnss_number', 'ilike', self)]"/>
                 <field name="city"/>
                 <field name="mt_doctor_id"/>
                 <filter name="filter_active_members" string="Adhésion active" domain="[('membership_state', '=', 'active')]"/>

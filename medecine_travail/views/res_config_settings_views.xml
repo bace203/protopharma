@@ -14,6 +14,24 @@
                             <field name="mt_contribution_rate"/>
                         </setting>
                     </block>
+                    <block title="Démonstration" name="mt_demo_settings" groups="base.group_system">
+                        <setting id="mt_demo_setting" string="Données de démonstration"
+                                 help="Charge un service de santé au travail fictif du Sahel tunisien : 4 centres, médecins, infirmière, secrétariat et direction, 11 entreprises adhérentes, 142 salariés avec leurs dossiers médicaux, deux ans de visites, le planning de la semaine et les cotisations.">
+                            <field name="mt_demo_state" invisible="1"/>
+                            <div class="mt-2" invisible="mt_demo_state != 'available'">
+                                <button name="action_mt_load_demo" type="object" class="btn-primary"
+                                        icon="fa-magic" string="Charger les données de démonstration"
+                                        confirm="Charger les données de démonstration ? Des centres, comptes utilisateurs, entreprises, salariés, visites et cotisations fictifs seront créés, la société sera renommée et l'interface passera en français. Les données déjà saisies sont conservées."/>
+                            </div>
+                            <div class="mt-2 text-success" invisible="mt_demo_state != 'installed'">
+                                <i class="fa fa-check me-1" role="img" aria-label="Chargées" title="Chargées"/>
+                                Données de démonstration chargées. Comptes : dr.bensalem, dr.trabelsi, dr.jaziri, infirmiere, secretariat, direction (mot de passe identique à l'identifiant).
+                            </div>
+                            <div class="mt-2 text-warning" invisible="mt_demo_state != 'missing'">
+                                Le module medecine_travail_demo n'est pas présent sur le serveur.
+                            </div>
+                        </setting>
+                    </block>
                 </app>
             </xpath>
         </field>

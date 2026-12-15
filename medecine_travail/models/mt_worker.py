@@ -39,6 +39,7 @@ class MtWorker(models.Model):
     birth_date = fields.Date('Date de naissance')
     age = fields.Integer('Âge', compute='_compute_age')
     national_id = fields.Char('N° CIN')
+    cnss_number = fields.Char("N° d'assuré social (CNSS)")
     phone = fields.Char('Téléphone')
     job_title = fields.Char('Poste occupé', tracking=True)
     risk_ids = fields.Many2many('mt.risk', string='Risques professionnels', tracking=True)

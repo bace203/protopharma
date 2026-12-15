@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<odoo>
+<odoo noupdate="1">
     <record id="base.main_company" model="res.company">
         <field name="name">Service de Santé au Travail du Sahel (démo)</field>
         <field name="street">Avenue de la République</field>
         <field name="city">Sousse</field>
         <field name="zip">4000</field>
+        <field name="vat">1452389K/A/M/000</field>
         <field name="country_id" ref="base.tn"/>
-        <field name="phone">+216 73 000 000</field>
+        <field name="phone">+216 73 225 400</field>
         <field name="email">contact@sst-sahel.example</field>
         <field name="currency_id" ref="base.TND"/>
         <field name="external_report_layout_id" ref="web.external_layout_standard"/>
@@ -25,7 +26,7 @@
         <field name="password">dr.bensalem</field>
         <field name="email">s.bensalem@sst-sahel.example</field>
         <field name="tz">Africa/Tunis</field>
-        <field name="groups_id" eval="[(6, 0, [ref('group_mt_doctor')])]"/>
+        <field name="groups_id" eval="[(6, 0, [ref('medecine_travail.group_mt_doctor')])]"/>
     </record>
     <record id="user_dr_trabelsi" model="res.users">
         <field name="name">Dr Amel Trabelsi</field>
@@ -33,7 +34,7 @@
         <field name="password">dr.trabelsi</field>
         <field name="email">a.trabelsi@sst-sahel.example</field>
         <field name="tz">Africa/Tunis</field>
-        <field name="groups_id" eval="[(6, 0, [ref('group_mt_doctor')])]"/>
+        <field name="groups_id" eval="[(6, 0, [ref('medecine_travail.group_mt_doctor')])]"/>
     </record>
     <record id="user_dr_jaziri" model="res.users">
         <field name="name">Dr Karim Jaziri</field>
@@ -41,7 +42,7 @@
         <field name="password">dr.jaziri</field>
         <field name="email">k.jaziri@sst-sahel.example</field>
         <field name="tz">Africa/Tunis</field>
-        <field name="groups_id" eval="[(6, 0, [ref('group_mt_doctor')])]"/>
+        <field name="groups_id" eval="[(6, 0, [ref('medecine_travail.group_mt_doctor')])]"/>
     </record>
     <!-- Infirmière -->
     <record id="user_nurse" model="res.users">
@@ -49,7 +50,7 @@
         <field name="login">infirmiere</field>
         <field name="password">infirmiere</field>
         <field name="tz">Africa/Tunis</field>
-        <field name="groups_id" eval="[(6, 0, [ref('group_mt_nurse')])]"/>
+        <field name="groups_id" eval="[(6, 0, [ref('medecine_travail.group_mt_nurse')])]"/>
     </record>
     <!-- Secrétariat : aucun accès aux données médicales -->
     <record id="user_secretary" model="res.users">
@@ -57,7 +58,7 @@
         <field name="login">secretariat</field>
         <field name="password">secretariat</field>
         <field name="tz">Africa/Tunis</field>
-        <field name="groups_id" eval="[(6, 0, [ref('group_mt_secretary')])]"/>
+        <field name="groups_id" eval="[(6, 0, [ref('medecine_travail.group_mt_secretary')])]"/>
     </record>
     <!-- Direction : pilotage, pas d'accès médical -->
     <record id="user_director" model="res.users">
@@ -65,7 +66,7 @@
         <field name="login">direction</field>
         <field name="password">direction</field>
         <field name="tz">Africa/Tunis</field>
-        <field name="groups_id" eval="[(6, 0, [ref('group_mt_manager')])]"/>
+        <field name="groups_id" eval="[(6, 0, [ref('medecine_travail.group_mt_manager')])]"/>
     </record>
 
     <!-- Centres -->
@@ -74,7 +75,7 @@
         <field name="code">SOU</field>
         <field name="street">Avenue de la République</field>
         <field name="city">Sousse</field>
-        <field name="phone">+216 73 000 001</field>
+        <field name="phone">+216 73 225 401</field>
         <field name="doctor_ids" eval="[(6, 0, [ref('user_dr_bensalem'), ref('user_dr_jaziri')])]"/>
     </record>
     <record id="center_msaken" model="mt.center">
@@ -82,7 +83,15 @@
         <field name="code">MSK</field>
         <field name="street">Route de Kairouan</field>
         <field name="city">Msaken</field>
-        <field name="phone">+216 73 000 002</field>
+        <field name="phone">+216 73 259 120</field>
+        <field name="doctor_ids" eval="[(6, 0, [ref('user_dr_trabelsi')])]"/>
+    </record>
+    <record id="center_monastir" model="mt.center">
+        <field name="name">Antenne Monastir</field>
+        <field name="code">MON</field>
+        <field name="street">Avenue de l'Environnement</field>
+        <field name="city">Monastir</field>
+        <field name="phone">+216 73 461 230</field>
         <field name="doctor_ids" eval="[(6, 0, [ref('user_dr_trabelsi')])]"/>
     </record>
     <record id="center_enfidha" model="mt.center">
@@ -90,7 +99,7 @@
         <field name="code">ENF</field>
         <field name="street">Zone industrielle</field>
         <field name="city">Enfidha</field>
-        <field name="phone">+216 73 000 003</field>
+        <field name="phone">+216 73 380 515</field>
         <field name="doctor_ids" eval="[(6, 0, [ref('user_dr_jaziri')])]"/>
     </record>
 

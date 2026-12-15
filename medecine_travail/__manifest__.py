@@ -1,6 +1,6 @@
 {
     'name': 'Médecine du Travail',
-    'version': '18.0.1.0.0',
+    'version': '18.0.1.1.0',
     'category': 'Services/Health',
     'summary': "Suivi médical des salariés, planning des visites, entreprises adhérentes et pilotage",
     'description': """
@@ -39,9 +39,6 @@ Prototype de système d'information pour un service de santé au travail :
         'views/mt_access_log_views.xml',
         'views/res_config_settings_views.xml',
         'views/mt_menus.xml',
-    ],
-    'demo': [
-        'demo/mt_demo.xml',
     ],
     'assets': {
         'web.assets_backend': [

@@ -4,7 +4,10 @@ Prototype d'un système d'information pour un service de santé au travail inter
 suivi médical des salariés des entreprises adhérentes, planning des visites, dossier médical
 protégé par le secret médical, cotisations et pilotage.
 
-Module : `medecine_travail` (Odoo 18 Community, dépendances : `base`, `mail`, `web`).
+Modules (Odoo 18 Community) :
+
+* `medecine_travail` : le module métier (dépendances : `base`, `mail`, `web`), sans aucune donnée de démonstration.
+* `medecine_travail_demo` : les données de démonstration, à charger depuis les paramètres.
 
 ## Fonctionnalités
 
@@ -39,9 +42,31 @@ pas seulement masqués dans l'écran.
 odoo-bin -c odoo.conf -d demo_mt -i medecine_travail
 ```
 
-Avec les données de démonstration, la base est mise en français et contient 9 entreprises fictives,
-118 salariés, l'historique des visites, un planning chargé pour la semaine en cours et les cotisations.
-Les dates sont calculées par rapport au jour de l'installation.
+### Données de démonstration
+
+Dans **Paramètres > Médecine du Travail > Démonstration**, le bouton **Charger les données de démonstration**
+(administrateur uniquement) installe `medecine_travail_demo`. Cela fonctionne aussi sur une base créée
+sans données de démonstration. En ligne de commande : `-i medecine_travail_demo`.
+
+La démonstration est un service de santé au travail **entièrement fictif** du Sahel tunisien, en français
+et en dinars :
+
+* 4 centres (Sousse, Msaken, Monastir, Enfidha), 3 médecins, une infirmière, le secrétariat et la direction ;
+* 11 entreprises adhérentes typiques de la région (confection à Ksar Hellal et Moknine, huilerie à Msaken,
+  plasturgie à Monastir, câblage automobile et logistique à Enfidha, hôtellerie à El Kantaoui, clinique à
+  Sahloul, BTP, centre d'appels, transport depuis Sfax), avec matricule fiscal, n° CNSS, adresse, code postal
+  et téléphone au format tunisien ;
+* 142 salariés (CIN, n° d'assuré CNSS, mobile +216) avec leur dossier médical, leurs risques et vaccinations ;
+* deux ans de visites pour comparer avec l'année précédente : tous les types de visite et tous les avis
+  (apte, apte avec réserves, inapte temporaire, inapte définitif avec proposition de reclassement),
+  absences, reprise après arrêt, contrôle programmé après une inaptitude temporaire ;
+* le planning de la semaine passée, en cours et suivante (jours fériés tunisiens laissés libres),
+  des visites en retard et à planifier ;
+* les cotisations payées, appelées, en retard et préparées pour l'année suivante, dont un adhérent suspendu
+  pour impayés ;
+* un journal des accès aux dossiers médicaux sur six semaines.
+
+Les dates sont calculées par rapport au jour du chargement.
 
 ### Comptes de démonstration
 
@@ -63,9 +88,11 @@ pour avoir l'en-tête et le pied de page de la société sur les documents.
 ## Tests
 
 ```bash
-odoo-bin -c odoo.conf -d demo_mt -u medecine_travail --test-enable --test-tags /medecine_travail --stop-after-init
+odoo-bin -c odoo.conf -d demo_mt -u medecine_travail,medecine_travail_demo --test-enable \
+    --test-tags /medecine_travail,/medecine_travail_demo --stop-after-init
 ```
 
-44 tests : calcul des échéances, cycle des visites, conflits d'agenda, planning (données et glisser-déposer),
-secret médical par rôle, journal des accès (y compris via le serveur web), cotisations, tableau de bord,
-rendu des documents, chargement des vues et menus par rôle. Ils passent avec et sans données de démonstration.
+`medecine_travail` : 49 tests (calcul des échéances, cycle des visites, conflits d'agenda, planning,
+secret médical par rôle, journal des accès, cotisations, tableau de bord, documents, vues et menus par rôle,
+paramètres). `medecine_travail_demo` : 8 tests sur le contenu de la démonstration (tous les cas présents,
+formats tunisiens, aucun rendez-vous un week-end ou un jour férié, aucun double rendez-vous, comptes et rôles).

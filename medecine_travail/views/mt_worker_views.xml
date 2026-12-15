@@ -91,6 +91,7 @@
                             <field name="birth_date"/>
                             <field name="age" invisible="not birth_date"/>
                             <field name="national_id"/>
+                            <field name="cnss_number"/>
                             <field name="phone" widget="phone"/>
                         </group>
                         <group string="Poste de travail">
@@ -151,7 +152,7 @@
         <field name="model">mt.worker</field>
         <field name="arch" type="xml">
             <search string="Salariés">
-                <field name="name" filter_domain="['|', '|', ('name', 'ilike', self), ('matricule', 'ilike', self), ('national_id', 'ilike', self)]"/>
+                <field name="name" filter_domain="['|', '|', '|', ('name', 'ilike', self), ('matricule', 'ilike', self), ('national_id', 'ilike', self), ('cnss_number', 'ilike', self)]"/>
                 <field name="employer_id"/>
                 <field name="job_title"/>
                 <field name="risk_ids"/>

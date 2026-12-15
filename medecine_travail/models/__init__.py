@@ -8,4 +8,3 @@ from . import mt_contribution
 from . import mt_access_log
 from . import mt_dashboard
 from . import res_config_settings
-from . import mt_demo

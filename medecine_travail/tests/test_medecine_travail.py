@@ -498,3 +498,35 @@ class TestViews(MtCommon):
         self.assertNotIn(files_menu.id, visible(self.secretary))
         self.assertNotIn(files_menu.id, visible(self.manager))
         self.assertIn(files_menu.id, visible(self.nurse))
+
+
+@tagged('post_install', '-at_install', 'medecine_travail')
+class TestDemoSetting(MtCommon):
+
+    def test_demo_setting_state_and_access(self):
+        module = self.env['ir.module.module'].search([('name', '=', 'medecine_travail_demo')])
+        settings = self.env['res.config.settings'].create({})
+        if not module:
+            self.assertEqual(settings.mt_demo_state, 'missing')
+        else:
+            self.assertEqual(settings.mt_demo_state,
+                             'installed' if module.state == 'installed' else 'available')
+        # Charger la démo installe un module : réservé aux administrateurs
+        manager_settings = self.env['res.config.settings'].with_user(self.manager)
+        with self.assertRaises(AccessError):
+            manager_settings.browse(settings.id).action_mt_load_demo()
+
+    def test_core_module_has_no_demo_records(self):
+        """Le module principal ne crée plus aucune donnée de démonstration."""
+        demo_data = self.env['ir.model.data'].search([
+            ('module', '=', 'medecine_travail'),
+            ('model', 'in', ('res.users', 'mt.center', 'mt.worker', 'res.partner', 'mt.visit')),
+        ])
+        self.assertFalse(demo_data)
+
+    def test_cnss_and_fiscal_ids_are_searchable(self):
+        self.company.write({'vat': '1234567A/A/M/000', 'cnss_number': '12345678-12'})
+        self.worker.cnss_number = '87654321-21'
+        Partner = self.env['res.partner']
+        self.assertIn(self.company, Partner.search([('cnss_number', 'ilike', '12345678')]))
+        self.assertIn(self.worker, self.env['mt.worker'].search([('cnss_number', '=', '87654321-21')]))
